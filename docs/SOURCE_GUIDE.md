@@ -1,6 +1,6 @@
 # Source Guide
 
-This guide maps each implemented system to its principal entry points. It replaces the earlier generated line-number inventory, which no longer matched the redesigned workflows. Paths are stable references; anonymous callbacks and legacy helpers are not presented as separate product features.
+Paths are relative to the client and server source directories.
 
 | System | Client entry points | Server entry points |
 | --- | --- | --- |
@@ -19,6 +19,9 @@ This guide maps each implemented system to its principal entry points. It replac
 | Analytics | `app/(main)/analytics/page.tsx` | `controllers/analyticsController.ts` |
 | Administration | `app/(main)/admin/page.tsx` | `controllers/adminController.ts` |
 | Input validation | Form feedback and `lib/phone.ts` | `utils/validators.ts`, `utils/phone.ts`, `middleware/queryGuard.ts` |
+| Nearby services | `components/map/NearbyFacilities.tsx` | `routes/facilities.ts`, `utils/serviceDirectory.ts` |
+| Emergency directory | `app/emergency/page.tsx`, `components/EmergencyDirectory.tsx` | Public page |
+| Production controls | `middleware.ts` | `operator.ts`, `config/agency.ts`, `utils/identity.ts`, `utils/audit.ts` |
 | Shared UI | `components/ui/`, `app/globals.css` | — |
 
 Client paths are relative to `client/src`; server paths are relative to `server/src`.
@@ -37,8 +40,12 @@ Start with `server/src/index.ts` and `server/src/routes/index.ts` to understand 
 | `chatbot.test.ts` | Provider request structure, failure behavior, response limits and throttling |
 | `offers.integration.ts` | Immediate offers, response decisions, private conversations and route access |
 | `logistics.integration.ts` | Transactional stock accounting, retries, concurrency and location linkage |
+| `demo.integration.ts` | Development account initialization and reset safeguards |
+| `security.integration.ts` | Agency binding, invitations, MFA, account changes, audit events and provider limits |
+| `socket.test.ts` | Socket authentication and room membership |
+| `facilities.test.ts` | Directory coverage, result validation and retry behavior |
 | `logistics-preview.cjs` | Disposable real-API demonstration fixture |
 
 ## Compatibility code
 
-`Assignment` records and read endpoints remain to preserve history. Old task mutation routes and the supply AI controller are removed. `AssistantQuota` and some older helper/schema names remain for compatibility; they do not describe the active chatbot or an approval queue. `ui-preview.cjs` is an older UI fixture; use `logistics-preview.cjs` for the current real-API demonstration.
+`Assignment` records and read endpoints remain to preserve history. Old task mutation routes and the supply AI controller are removed. `AssistantQuota` and some older helper/schema names remain for compatibility; they do not describe the active chatbot or an approval queue.

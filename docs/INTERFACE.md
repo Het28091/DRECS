@@ -1,10 +1,8 @@
 # Interface and Interaction Review
 
-Updated: 26 November 2026.
-
 ## Shared design
 
-The interface uses a restrained dark palette with amber primary actions, consistent card spacing, rounded controls and readable text. Navigation adapts between a persistent desktop sidebar and a mobile dialog. Content containers reserve space for the floating assistant. Labels describe user tasks rather than implementation details.
+The interface uses a light background with orange primary actions, consistent card spacing, rounded controls and readable text. Navigation adapts between a persistent desktop sidebar and a mobile dialog. Content containers reserve space for the floating assistant. Labels describe user tasks rather than implementation details.
 
 Shared buttons expose loading/disabled states. Inputs use visible keyboard focus and a consistent minimum height. Native dialogs provide titles, focus containment, Escape handling, focus restoration and scroll management. Reduced-motion preferences are respected. Map attribution remains visible.
 
@@ -23,4 +21,4 @@ Shared buttons expose loading/disabled states. Inputs use visible keyboard focus
 
 Both production builds passed. Browser inspection covered the sign-in layout, authenticated management dashboard and chatbot dialog. The chatbot's pending and failed-request states were observed; failed questions remain available for retry. Live provider calls separately returned concise answers.
 
-Full coverage across devices, screen readers and all role/page combinations remains future verification work. Shared-component changes improve consistency across screens but do not establish comprehensive accessibility compliance. Current automated coverage is documented in [the evaluator guide](EVALUATOR_GUIDE.md).
+Full coverage across devices, screen readers and all role/page combinations remains future verification work. Shared-component changes improve consistency across screens but do not establish comprehensive accessibility compliance. Current automated coverage is documented in [the evaluator guide](DEMO.md).

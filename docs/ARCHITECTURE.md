@@ -1,7 +1,5 @@
 # Architecture and Technology
 
-Updated: 26 November 2026.
-
 ## Architectural structure
 
 DRECS is a two-application repository. The Next.js client handles presentation and browser interactions. The Express API owns authentication, authorization, validation and business rules. MongoDB stores operational records. Third-party services supply map tiles, place search and generated guidance.
@@ -9,11 +7,12 @@ DRECS is a two-application repository. The Next.js client handles presentation a
 ```mermaid
 flowchart LR
   User[Browser] --> Client[Next.js and React]
-  Client -->|Bearer token / REST| API[Express API]
+  Client -->|Session cookie / REST| API[Express API]
   Client <-->|Authenticated events| Socket[Socket.IO]
   API --> DB[(MongoDB replica set)]
   Socket --> DB
   API -->|Place query| Geo[Nominatim]
+  API -->|Facility search| Directory[Local index or Overpass]
   API -->|Chat context| AI[Google Gemini]
   Client -->|Map tiles| OSM[OpenStreetMap]
 ```
@@ -26,15 +25,15 @@ Versions below identify the major implementation families; lockfiles specify the
 
 | Tool | Purpose and rationale |
 | --- | --- |
-| Next.js 14.2.3, React 18 | App Router pages, layouts, component state and client navigation |
+| Next.js 15.5, React 18 | App Router pages, layouts, component state and client navigation |
 | TypeScript 5 | Static contracts for both applications; complements runtime validation |
 | Tailwind CSS 3, PostCSS, Autoprefixer | Shared styling, responsive layouts and CSS processing |
 | Lucide React | Consistent interface icons |
 | clsx, tailwind-merge | Conditional classes and resolution of conflicting utility classes |
-| Axios | Client API requests and Bearer-token attachment |
+| Axios | Client API requests and credentialed session requests |
 | Express 4, Node.js | HTTP routing, middleware and external-provider requests |
-| MongoDB, Mongoose 8 | Document persistence, indexes, schemas, optimistic concurrency and transactions |
-| Zod 3 | Runtime validation, field constraints and normalized request bodies |
+| MongoDB, Mongoose 9 | Document persistence, indexes, schemas, optimistic concurrency and transactions |
+| Zod 4 | Runtime validation, field constraints and normalized request bodies |
 | jsonwebtoken | Signed access tokens and server verification |
 | bcryptjs | Password hashing and comparison; registration respects bcrypt's byte limit |
 | Socket.IO 4 | Authenticated notification delivery and data-refresh signals |
@@ -46,10 +45,14 @@ Versions below identify the major implementation families; lockfiles specify the
 | cors, Morgan | Browser-origin configuration and request logging |
 | Node test runner, assert | Unit assertions and automated workflow checks |
 | mongodb-memory-server | Disposable replica sets for transaction and integration tests |
-| ts-node, tsx, nodemon, rimraf | TypeScript execution, development reload and clean server builds |
+| ts-node, tsx, rimraf | TypeScript execution, development reload and clean server builds |
+| OTPAuth, Node.js crypto | Time-based codes, encrypted enrollment keys and signed audit events |
+| Helmet, express-rate-limit | HTTP security headers and request quotas |
+| libphonenumber-js | International phone validation in the browser and API |
+| Overpass, Geofabrik, Python and osmium | Remote service searches and optional regeneration of the regional directory |
 | Git and GitHub | Source history, prototype checkpoint and repository documentation |
 
-Multer remains in the dependency manifest from the prototype. Its presence does not mean a supported file-upload feature exists. Incident validation accepts a bounded list of HTTPS image URLs. No Python runtime is required by the application.
+Incident validation accepts a bounded list of HTTPS image URLs. No Python runtime is required by the application.
 
 ## Data model
 
@@ -73,7 +76,7 @@ Multer remains in the dependency manifest from the prototype. Its presence does 
 
 ## Core techniques
 
-**Separate state machines.** Incident publication, incident response, help availability and stock movement represent different facts. One does not automatically prove another. See [workflow rules](docs/WORKFLOWS.md).
+**Separate state machines.** Incident publication, incident response, help availability and stock movement represent different facts. One does not automatically prove another. See [workflow rules](WORKFLOWS.md).
 
 **Atomic stock changes.** MongoDB transactions group changes to source stock, demand, transfers, shelter stock and movement history. A failed write rolls back the operation. Conditional checks and Mongoose optimistic concurrency protect against stale updates. A replica set is mandatory.
 
@@ -81,7 +84,7 @@ Multer remains in the dependency manifest from the prototype. Its presence does 
 
 **Geographic matching.** Source suggestions require the same normalized item, category and unit, sufficient available stock, an active source and a distinct destination. Haversine distance ranks candidate locations. This is straight-line proximity, not road routing or a guarantee of safe access.
 
-**Notification-driven refresh.** Sockets authenticate with a token and current active account. The server assigns user and role rooms; clients cannot choose another user's identity. Successful authenticated mutations emit a generic `data_changed` signal. Clients retrieve fresh information through authorized REST requests. Stored notifications remain available after reconnecting; socket delivery is best effort.
+**Notification-driven refresh.** Sockets authenticate with a signed session cookie and current active account. The server assigns user and role rooms; clients cannot choose another user's identity. Successful authenticated data changes emit a generic `data_changed` signal. Clients retrieve fresh information through authorized REST requests. Stored notifications remain available after reconnecting; socket delivery is best effort.
 
 **Aggregation for analytics.** MongoDB queries aggregate incident categories, severity, dates, shelter occupancy and resource usage. Public incident counters exclude unverified reports. Offers on active incidents replace task-completion-based participation metrics. Quantities with different units are not a meaningful combined stock total.
 
@@ -93,7 +96,7 @@ The server sends a structured system instruction separately from user/model conv
 
 The request includes the current question and at most three completed exchanges. The server targets 40–90 words, sets a 450-token generation ceiling and accepts only completed responses of at most 120 words and 1,000 characters. Thought parts are excluded. Oversized, blocked or truncated output produces a retry/rephrase error rather than partial guidance. A 20-second provider timeout bounds waiting; the client allows 25 seconds.
 
-The model has no database access, GPS access, current-alert feed or action tools. It is instructed not to invent live conditions, emergency numbers or dispatched help. These are safeguards, not proof of factual accuracy or immunity to prompt injection. See [security boundaries](docs/SECURITY.md).
+The model has no database access, GPS access, current-alert feed or action tools. It is instructed not to invent live conditions, emergency numbers or dispatched help. These are safeguards, not proof of factual accuracy or immunity to prompt injection. See [security boundaries](SECURITY.md).
 
 ## Interface conventions
 

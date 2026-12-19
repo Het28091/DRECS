@@ -1,6 +1,6 @@
 # API Reference
 
-Base URL: `http://localhost:5000/api`. Request and response bodies use JSON. Protected endpoints require `Authorization: Bearer <token>`. The `/public` incident route means community-visible records; authentication is still required.
+Base URL: `http://localhost:5000/api`. Request and response bodies use JSON. Login and registration set an HttpOnly cookie. Browser requests include credentials and cookie-authenticated writes require the exact configured Origin. HTTP and Socket.IO require the session cookie. Bearer credentials are rejected. The `/public` incident route means community-visible records; authentication is still required.
 
 This is an endpoint and workflow reference, not a generated OpenAPI specification. Exact payload schemas are in `server/src/utils/validators.ts`, `logisticsValidation.ts` and route-local schemas.
 
@@ -8,10 +8,11 @@ This is an endpoint and workflow reference, not a generated OpenAPI specificatio
 
 | Method and path | Purpose | Access |
 | --- | --- | --- |
-| `POST /auth/register` | Create citizen account | Unauthenticated |
-| `POST /auth/login` | Authenticate and issue token | Unauthenticated |
+| `POST /auth/register` | Create citizen account with an email-bound `invitation` in production | Unauthenticated |
+| `POST /auth/login` | Authenticate with a six-digit `otp` when enrolled and set the session cookie | Unauthenticated |
 | `GET /auth/me` | Read current account | Authenticated |
-| `POST /auth/logout` | Acknowledge logout; client clears session | No token revocation |
+| `POST /auth/logout` | Revoke all sessions and clear the cookie | Authenticated |
+| `POST /map/facilities` | Search nearby emergency services | Authenticated |
 | `POST /incidents` | Submit incident | Citizen/volunteer |
 | `GET /incidents/my` | Own reports | Citizen/volunteer |
 | `GET /incidents/public` | Verified community reports | Authenticated |
@@ -40,7 +41,7 @@ This is an endpoint and workflow reference, not a generated OpenAPI specificatio
 | `POST /logistics/transfers` | Reserve or reserve and dispatch | Management |
 | `PATCH /logistics/transfers/:id` | Dispatch, receive, cancel, return or record damage | Management |
 | `POST /logistics/consume` | Record received stock usage | Management |
-| `GET /locations/search?q=...` | Search place/address | Authenticated |
+| `POST /locations/search` | Search place/address with JSON `{"q":"place name"}` | Authenticated |
 | `GET /map/incidents` | Map records respecting visibility | Authenticated |
 | `POST /chatbot` | Generate concise disaster guidance | Authenticated |
 | `GET /notifications` | Own notifications | Authenticated |
@@ -51,6 +52,8 @@ This is an endpoint and workflow reference, not a generated OpenAPI specificatio
 | `GET /analytics/resources/utilization` | Inventory chart data | Management |
 | `GET /admin/users`, `GET /admin/overview` | Administration data | Admin |
 | `PATCH /admin/users/:id/role`, `PATCH /admin/users/:id/status` | Manage account role/active state | Admin |
+
+Incident lists, map incidents and admin users accept a `limit` from 1 to 100. Use the returned `nextCursor` as `before` until the cursor is null. Public views use approximate areas and category-based titles. Source quantity changes require a `reason` of `Physical count`, `New delivery`, `Damage or expiry`, `Data correction` or `Return to supplier`.
 
 Management means `authority` or `admin`. Historical read routes remain at `/assignments/my`, `/assignments/my/access`, `/assignments/incident/:incidentId`, `/volunteers` and `/volunteers/:id`, with owner or management restrictions. Old assignment mutations, volunteer-offer approval and supply-assistant endpoints are disabled.
 
@@ -106,3 +109,9 @@ A successful chat returns `{ "answer": "..." }`. Optional history contains at mo
 ## Error behavior
 
 Validation generally returns `400` with a message and field errors where available. Authentication uses `401`, forbidden access `403`, absent records `404`, conflicts `409` and request limits `429`. Chat provider failures use controlled `502`/`503` responses; a `429` includes `Retry-After`. Clients must handle failures rather than assume every JSON response represents success. Generic server errors do not expose stack traces.
+
+## Facility lookup
+
+Send JSON such as `{"lat":22.3,"lon":73.2,"radius":5}`. The coordinates must be numeric within geographic bounds. Radius accepts 2, 5 or 10 kilometres. The response includes the search `origin`, source timestamp `asOf`, truncation flag `limited` and up to 1,000 `facilities` ordered by straight-line distance in kilometres. Each row has an OSM object ID, name, kind, address if available, coordinates and distance. Distinct map objects may represent different parts of the same hospital.
+
+A 400 response indicates invalid input. A 429 response means local search capacity has been reached. A 503 response means the provider failed or returned unusable data. Only a successful empty response means the query found no mapped services. The local Western India index returns `source=directory`, the supplied centre and the snapshot date. Remote lookups use a rounded centre and retrieval time. The API caches successful remote searches for 15 minutes in memory and coalesces identical in-flight requests.
