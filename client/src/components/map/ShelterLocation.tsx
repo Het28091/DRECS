@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useId, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import api from "@/lib/api";
 const MapPicker = dynamic(() => import("./LocationPicker"), {
@@ -14,6 +14,7 @@ export default function ShelterLocation({
   value: [number, number] | null;
   onChange: (point: [number, number], address: string) => void;
 }) {
+  const searchId = useId();
   const [query, setQuery] = useState(""),
     [results, setResults] = useState<Place[]>([]),
     [notice, setNotice] = useState(""),
@@ -30,7 +31,8 @@ export default function ShelterLocation({
     revision.current++;
     onChange(point, address);
     setResults([]);
-    setNotice("Location selected. Check the pin before saving.");
+    setQuery(address.slice(0, 200));
+    setNotice("");
   };
   async function search() {
     if (lock.current) return;
@@ -44,8 +46,7 @@ export default function ShelterLocation({
     setResults([]);
     const current = ++revision.current;
     try {
-      const { data } = await api.get("/locations/search", {
-        params: { q: query.trim() },
+      const { data } = await api.post("/locations/search", { q: query.trim() }, {
         timeout: 12000,
       });
       if (revision.current === current) {
@@ -101,18 +102,19 @@ export default function ShelterLocation({
   return (
     <fieldset className="space-y-3">
       <legend className="text-sm font-semibold mb-2">Location *</legend>
-      <label className="block text-sm" htmlFor="shelter-place-search">
-        Search place or address
+      <label className="block text-sm" htmlFor={searchId}>
+        Search for a place or address
       </label>
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
         <input
-          id="shelter-place-search"
+          id={searchId}
           maxLength={200}
-          className="flex-1 min-w-0 rounded-lg border border-slate-600 bg-slate-900 p-2"
+          className="col-span-2 sm:col-span-1 min-w-0 rounded-lg border border-slate-400 bg-white p-2"
           value={query}
           onChange={(e) => {
             revision.current++;
             setQuery(e.target.value);
+            setNotice("");
             setResults([]);
           }}
           onKeyDown={(e) => {
@@ -127,7 +129,7 @@ export default function ShelterLocation({
           type="button"
           disabled={busy}
           onClick={() => void search()}
-          className="rounded-lg border border-slate-600 p-2 disabled:opacity-50"
+          className="rounded-lg border border-slate-400 p-2 disabled:opacity-50"
         >
           Search
         </button>
@@ -135,12 +137,12 @@ export default function ShelterLocation({
           type="button"
           disabled={busy}
           onClick={locate}
-          className="rounded-lg border border-slate-600 p-2 disabled:opacity-50"
+          className="rounded-lg border border-slate-400 p-2 disabled:opacity-50"
         >
           Use my location
         </button>
       </div>
-      <p className="text-xs text-slate-400">
+      <p className="text-xs text-slate-600">
         Place search by OpenStreetMap.
       </p>
       {results.length > 0 && (
@@ -149,7 +151,7 @@ export default function ShelterLocation({
             <li key={i}>
               <button
                 type="button"
-                className="w-full text-left rounded-lg border border-slate-600 p-2"
+                className="w-full text-left rounded-lg border border-slate-400 p-2"
                 onClick={() => select([p.latitude, p.longitude], p.address)}
               >
                 {p.address}
@@ -159,7 +161,7 @@ export default function ShelterLocation({
         </ul>
       )}
       <MapPicker value={value} onChange={(p) => select(p)} />
-      <p role="status" className="text-sm text-slate-300">
+      <p role="status" className="text-sm text-slate-700">
         {notice}
       </p>
     </fieldset>

@@ -133,8 +133,8 @@ const resourceSchema = new Schema<IResourceDocument>(
   },
 );
 
-resourceSchema.pre('save', function (next) {
-  if (this.status === 'MAINTENANCE') return next();
+resourceSchema.pre('save', function () {
+  if (this.status === 'MAINTENANCE') return;
   if (this.availableQuantity <= 0) {
     this.status = 'DEPLETED';
   } else if (this.availableQuantity < this.quantity * 0.2) {
@@ -142,7 +142,7 @@ resourceSchema.pre('save', function (next) {
   } else {
     this.status = 'AVAILABLE';
   }
-  next();
+
 });
 
 resourceSchema.index({ category: 1 });

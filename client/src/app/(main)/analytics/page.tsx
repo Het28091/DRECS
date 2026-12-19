@@ -23,7 +23,7 @@ import {
   Legend,
 } from 'recharts';
 
-const COLORS = ['#0284c7', '#f97316', '#eab308', '#22c55e', '#a855f7', '#ec4899', '#64748b'];
+const COLORS = ['#c2410c', '#f97316', '#eab308', '#22c55e', '#a855f7', '#ec4899', '#71717a'];
 const SEVERITY_COLORS: Record<string, string> = {
   CRITICAL: '#ef4444',
   HIGH: '#f97316',
@@ -32,8 +32,8 @@ const SEVERITY_COLORS: Record<string, string> = {
 };
 
 function ChartValues({rows}: {rows: {label: string; value: number}[]}) {
-  if (!rows.length) return <p className="text-sm text-slate-400 py-6">No records available for this chart yet.</p>;
-  return <details className="text-sm"><summary className="cursor-pointer text-amber-300">View chart data</summary><table className="w-full mt-2 text-left"><caption className="sr-only">Values shown in the chart above</caption><thead><tr><th scope="col" className="py-2">Group</th><th scope="col" className="py-2">Count</th></tr></thead><tbody>{rows.map(r=><tr key={r.label} className="border-t border-slate-800"><th scope="row" className="py-2 font-normal">{r.label}</th><td>{r.value}</td></tr>)}</tbody></table></details>;
+  if (!rows.length) return <p className="text-sm text-slate-600 py-6">No records available for this chart yet.</p>;
+  return <details className="text-sm"><summary className="cursor-pointer text-orange-800">View chart data</summary><table className="w-full mt-2 text-left"><caption className="sr-only">Values shown in the chart above</caption><thead><tr><th scope="col" className="py-2">Group</th><th scope="col" className="py-2">Count</th></tr></thead><tbody>{rows.map(r=><tr key={r.label} className="border-t border-slate-200"><th scope="row" className="py-2 font-normal">{r.label}</th><td>{r.value}</td></tr>)}</tbody></table></details>;
 }
 export default function AnalyticsPage() {
   const router = useRouter();
@@ -99,7 +99,7 @@ export default function AnalyticsPage() {
   if (isAuthLoading || !user || (user.role !== 'authority' && user.role !== 'admin')) {
     return (
       <div className="flex items-center justify-center py-20">
-        <p className="text-slate-400 text-sm">Loading analytics dashboard…</p>
+        <p className="text-slate-600 text-sm">Loading analytics dashboard…</p>
       </div>
     );
   }
@@ -110,16 +110,16 @@ export default function AnalyticsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-2.5">
-            <BarChart3 className="text-orange-500" size={26} />
-            System Analytics & Insights
+          <h1 className="text-2xl font-bold text-slate-950 flex items-center gap-2.5">
+            <BarChart3 className="text-orange-800" size={26} />
+            Response analytics
           </h1>
-          <p className="text-slate-400 text-sm mt-1">
+          <p className="text-slate-600 text-sm mt-1">
             Approved incident statistics, shelter occupancy, and response activity.
           </p>
         </div>
 
-        <Button variant="ghost" loading={loading} onClick={() => loadData()} className="text-slate-400 hover:text-white border border-slate-800">
+        <Button variant="ghost" loading={loading} onClick={() => loadData()} className="text-slate-600 hover:text-slate-950 border border-slate-200">
           <RefreshCw size={14} className="mr-2" /> Refresh analytics
         </Button>
       </div>
@@ -127,71 +127,71 @@ export default function AnalyticsPage() {
       {/* KPI Overview Cards */}
       {overview && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card className="bg-slate-900 border-slate-800 p-5 flex items-center gap-4">
-            <div className="p-3 bg-orange-500/10 rounded-xl border border-orange-500/20 text-orange-400">
+          <Card className="bg-white border-slate-200 p-5 flex items-center gap-4">
+            <div className="p-3 bg-orange-500/10 rounded-xl border border-orange-500/20 text-orange-800">
               <ShieldAlert size={24} />
             </div>
             <div>
-              <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Incidents</p>
-              <h3 className="text-2xl font-bold text-white mt-0.5">{overview.totalIncidents}</h3>
-              <p className="text-[11px] text-amber-400 font-medium">{overview.activeIncidents} Active | {overview.criticalIncidents} Critical</p>
+              <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider">Total Incidents</p>
+              <h3 className="text-2xl font-bold text-slate-950 mt-0.5">{overview.totalIncidents}</h3>
+              <p className="text-xs text-orange-800 font-medium">{overview.activeIncidents} Active | {overview.criticalIncidents} Critical</p>
             </div>
           </Card>
 
-          <Card className="bg-slate-900 border-slate-800 p-5 flex items-center gap-4">
-            <div className="p-3 bg-purple-500/10 rounded-xl border border-purple-500/20 text-purple-400">
+          <Card className="bg-white border-slate-200 p-5 flex items-center gap-4">
+            <div className="p-3 bg-purple-500/10 rounded-xl border border-purple-500/20 text-purple-700">
               <Home size={24} />
             </div>
             <div>
-              <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Shelter Capacity</p>
-              <h3 className="text-2xl font-bold text-white mt-0.5">{overview.shelterOccupancyRate}%</h3>
-              <p className="text-[11px] text-purple-300 font-medium">{overview.totalShelterOccupancy} / {overview.totalShelterCapacity} Occupied</p>
+              <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider">Shelter Capacity</p>
+              <h3 className="text-2xl font-bold text-slate-950 mt-0.5">{overview.shelterOccupancyRate}%</h3>
+              <p className="text-xs text-purple-700 font-medium">{overview.totalShelterOccupancy} / {overview.totalShelterCapacity} Occupied</p>
             </div>
           </Card>
 
-          <Card className="bg-slate-900 border-slate-800 p-5 flex items-center gap-4">
-            <div className="p-3 bg-emerald-500/10 rounded-xl border border-emerald-500/20 text-emerald-400">
+          <Card className="bg-white border-slate-200 p-5 flex items-center gap-4">
+            <div className="p-3 bg-emerald-500/10 rounded-xl border border-emerald-500/20 text-emerald-700">
               <Package size={24} />
             </div>
             <div>
-              <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Inventory Lots</p>
-              <h3 className="text-2xl font-bold text-white mt-0.5">{overview.totalResources}</h3>
-              <p className="text-[11px] text-emerald-300 font-medium">Different units are tracked separately</p>
+              <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider">Inventory Lots</p>
+              <h3 className="text-2xl font-bold text-slate-950 mt-0.5">{overview.totalResources}</h3>
+              <p className="text-xs text-emerald-700 font-medium">Different units are tracked separately</p>
             </div>
           </Card>
 
-          <Card className="bg-slate-900 border-slate-800 p-5 flex items-center gap-4">
-            <div className="p-3 bg-sky-500/10 rounded-xl border border-sky-500/20 text-sky-400">
+          <Card className="bg-white border-slate-200 p-5 flex items-center gap-4">
+            <div className="p-3 bg-orange-500/10 rounded-xl border border-orange-500/20 text-orange-700">
               <Users size={24} />
             </div>
             <div>
-              <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Help offers</p>
-              <h3 className="text-2xl font-bold text-white mt-0.5">{overview.activeAssignments}</h3>
-              <p className="text-[11px] text-sky-300 font-medium">Offers on active incidents</p>
+              <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider">Help offers</p>
+              <h3 className="text-2xl font-bold text-slate-950 mt-0.5">{overview.activeAssignments}</h3>
+              <p className="text-xs text-orange-700 font-medium">Offers on active incidents</p>
             </div>
           </Card>
         </div>
       )}
 
       {loading ? (
-        <div className="py-20 text-center text-slate-400">Loading analytics…</div>
+        <div className="py-20 text-center text-slate-600">Loading analytics…</div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Incidents by Category */}
           {incidentTrends?.byCategory && (
-            <Card className="bg-slate-900 border-slate-800 p-5 space-y-4">
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <BarChart3 className="text-orange-400" size={18} /> Incidents by Category
+            <Card className="bg-white border-slate-200 p-5 space-y-4">
+              <h3 className="text-base font-bold text-slate-950 flex items-center gap-2">
+                <BarChart3 className="text-orange-800" size={18} /> Incidents by Category
               </h3>
               {incidentTrends.byCategory.length > 0 && (<div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={incidentTrends.byCategory}>
-                    <XAxis dataKey="category" stroke="#64748b" fontSize={11} />
-                    <YAxis stroke="#64748b" fontSize={11} allowDecimals={false} />
-                    <Tooltip itemStyle={{ color: '#f8fafc' }} labelStyle={{ color: '#f8fafc' }}
-                      contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '8px', color: '#fff' }}
+                    <XAxis dataKey="category" stroke="#71717a" fontSize={13} />
+                    <YAxis stroke="#71717a" fontSize={13} allowDecimals={false} />
+                    <Tooltip itemStyle={{ color: '#fafafa' }} labelStyle={{ color: '#fafafa' }}
+                      contentStyle={{ backgroundColor: '#292524', borderColor: '#57534e', borderRadius: '8px', color: '#fff' }}
                     />
-                    <Bar dataKey="count" fill="#f97316" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="count" fill="#c2410c" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>)}
@@ -201,9 +201,9 @@ export default function AnalyticsPage() {
 
           {/* Incidents by Severity */}
           {incidentTrends?.bySeverity && (
-            <Card className="bg-slate-900 border-slate-800 p-5 space-y-4">
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <PieIcon className="text-orange-400" size={18} /> Severity Breakdown
+            <Card className="bg-white border-slate-200 p-5 space-y-4">
+              <h3 className="text-base font-bold text-slate-950 flex items-center gap-2">
+                <PieIcon className="text-orange-800" size={18} /> Severity Breakdown
               </h3>
               {incidentTrends.bySeverity.length > 0 && (<div className="h-64 flex items-center justify-center">
                 <ResponsiveContainer width="100%" height="100%">
@@ -221,8 +221,8 @@ export default function AnalyticsPage() {
                         <Cell key={`cell-${idx}`} fill={SEVERITY_COLORS[entry.severity] || COLORS[idx % COLORS.length]} />
                       ))}
                     </Pie>
-                    <Tooltip itemStyle={{ color: '#f8fafc' }} labelStyle={{ color: '#f8fafc' }}
-                      contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '8px', color: '#fff' }}
+                    <Tooltip itemStyle={{ color: '#fafafa' }} labelStyle={{ color: '#fafafa' }}
+                      contentStyle={{ backgroundColor: '#292524', borderColor: '#57534e', borderRadius: '8px', color: '#fff' }}
                     />
                     <Legend />
                   </PieChart>
@@ -234,17 +234,17 @@ export default function AnalyticsPage() {
 
           {/* Resource Utilization by Category */}
           {resourceUtilization?.byCategory && (
-            <Card className="bg-slate-900 border-slate-800 p-5 space-y-4">
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <Package className="text-emerald-400" size={18} /> Inventory Lots by Category
+            <Card className="bg-white border-slate-200 p-5 space-y-4">
+              <h3 className="text-base font-bold text-slate-950 flex items-center gap-2">
+                <Package className="text-emerald-700" size={18} /> Inventory Lots by Category
               </h3>
               {resourceUtilization.byCategory.length > 0 && (<div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={resourceUtilization.byCategory}>
-                    <XAxis dataKey="category" stroke="#64748b" fontSize={11} />
-                    <YAxis stroke="#64748b" fontSize={11} allowDecimals={false} />
-                    <Tooltip itemStyle={{ color: '#f8fafc' }} labelStyle={{ color: '#f8fafc' }}
-                      contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '8px', color: '#fff' }}
+                    <XAxis dataKey="category" stroke="#71717a" fontSize={13} />
+                    <YAxis stroke="#71717a" fontSize={13} allowDecimals={false} />
+                    <Tooltip itemStyle={{ color: '#fafafa' }} labelStyle={{ color: '#fafafa' }}
+                      contentStyle={{ backgroundColor: '#292524', borderColor: '#57534e', borderRadius: '8px', color: '#fff' }}
                     />
                     <Bar dataKey="itemCount" name="Inventory lots" fill="#22c55e" radius={[4, 4, 0, 0]} />
                   </BarChart>
@@ -256,9 +256,9 @@ export default function AnalyticsPage() {
 
           {/* Volunteer Requests Status Distribution */}
           {volunteerActivity?.requestsByStatus && (
-            <Card className="bg-slate-900 border-slate-800 p-5 space-y-4">
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <Users className="text-sky-400" size={18} /> Volunteer Request Distribution
+            <Card className="bg-white border-slate-200 p-5 space-y-4">
+              <h3 className="text-base font-bold text-slate-950 flex items-center gap-2">
+                <Users className="text-orange-700" size={18} /> Volunteer Request Distribution
               </h3>
               {volunteerActivity.requestsByStatus.length > 0 && (<div className="h-64 flex items-center justify-center">
                 <ResponsiveContainer width="100%" height="100%">
@@ -276,8 +276,8 @@ export default function AnalyticsPage() {
                         <Cell key={`cell-vol-${idx}`} fill={COLORS[idx % COLORS.length]} />
                       ))}
                     </Pie>
-                    <Tooltip itemStyle={{ color: '#f8fafc' }} labelStyle={{ color: '#f8fafc' }}
-                      contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '8px', color: '#fff' }}
+                    <Tooltip itemStyle={{ color: '#fafafa' }} labelStyle={{ color: '#fafafa' }}
+                      contentStyle={{ backgroundColor: '#292524', borderColor: '#57534e', borderRadius: '8px', color: '#fff' }}
                     />
                     <Legend />
                   </PieChart>

@@ -4,12 +4,12 @@ import { cn } from '@/lib/utils';
 type BadgeVariant = 'default' | 'success' | 'warning' | 'danger' | 'info' | 'orange';
 
 const badgeStyles: Record<BadgeVariant, string> = {
-  default: 'bg-slate-700 text-slate-300',
-  success:  'bg-green-900/40  text-green-400  border border-green-800/60',
-  warning:  'bg-yellow-900/40 text-yellow-400 border border-yellow-800/60',
-  danger:   'bg-red-900/40    text-red-400    border border-red-800/60',
-  info:     'bg-blue-900/40   text-blue-400   border border-blue-800/60',
-  orange:   'bg-orange-900/40 text-orange-400 border border-orange-800/60',
+  default: 'bg-slate-200 text-slate-700',
+  success:  'bg-green-100/40  text-green-700  border border-green-300/60',
+  warning:  'bg-yellow-100/40 text-yellow-800 border border-yellow-300/60',
+  danger:   'bg-red-100/40    text-red-700    border border-red-300/60',
+  info:     'bg-orange-100/40   text-orange-700   border border-orange-300/60',
+  orange:   'bg-orange-100/40 text-orange-800 border border-orange-300/60',
 };
 
 interface BadgeProps {

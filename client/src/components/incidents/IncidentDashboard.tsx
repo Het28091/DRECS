@@ -3,7 +3,7 @@ import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, MapPin, Filter, PlusCircle } from 'lucide-react';
+import { Activity, MapPin, Filter, Siren, Clock3 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -22,7 +22,7 @@ import { formatDate } from '@/lib/utils';
 import { Incident } from '@/types';
 
 const selectClass =
-  'px-3 py-2 bg-slate-900/80 border border-slate-700 rounded-lg text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/50';
+  'px-3 py-2 bg-white/80 border border-slate-300 rounded-lg text-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/50';
 
 const isAuthorityRole = (role: string | undefined) =>
   role === 'authority' || role === 'admin';
@@ -35,7 +35,7 @@ function IncidentCard({ incident, isAuthority }: { incident: Incident; isAuthori
     if (typeof inc.reportedBy === 'object' && inc.reportedBy !== null) {
       return inc.reportedBy.name;
     }
-    return 'Unknown';
+    return 'Private';
   };
 
   return (
@@ -43,15 +43,15 @@ function IncidentCard({ incident, isAuthority }: { incident: Incident; isAuthori
       <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2 mb-1.5">
-            <h2 className="text-base font-semibold text-white">{incident.title}</h2>
+            <h2 className="text-base font-semibold text-slate-950">{incident.title}</h2>
             <StatusBadge status={incident.status} />
-            {incident.approvalStatus !== 'APPROVED' && <span className="text-xs rounded-full px-2 py-1 bg-amber-500/10 text-amber-300">{incident.approvalStatus === 'REJECTED' ? 'Report rejected' : 'Awaiting verification'}</span>}
+            {incident.approvalStatus !== 'APPROVED' && <span className="text-xs rounded-full px-2 py-1 bg-orange-500/10 text-orange-800">{incident.approvalStatus === 'REJECTED' ? 'Report rejected' : 'Awaiting verification'}</span>}
             <SeverityBadge severity={incident.severity} />
           </div>
-          <p className="text-sm text-slate-400 mb-2 line-clamp-2">{incident.description}</p>
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+          <p className="text-sm text-slate-600 mb-2 line-clamp-2">{incident.description}</p>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
             <span>{incident.category}</span>
-            {isAuthority && <span>By {reporterName(incident)}</span>}
+            {isAuthority && <span>By <bdi className="record-name">{reporterName(incident)}</bdi></span>}
             <span>{formatDate(incident.createdAt)}</span>
             <span className="inline-flex items-center gap-1">
               <MapPin size={12} />
@@ -61,7 +61,7 @@ function IncidentCard({ incident, isAuthority }: { incident: Incident; isAuthori
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <Link href={`/incidents/${incident.id}`} className="inline-flex items-center gap-2 rounded-lg border border-slate-600 px-3 py-2 text-sm text-white hover:bg-slate-800">
+          <Link href={`/incidents/${incident.id}`} className="inline-flex items-center gap-2 rounded-lg border border-slate-400 px-3 py-2 text-sm text-slate-950 hover:bg-slate-100">
               View details
             </Link>
         </div>
@@ -142,7 +142,7 @@ export default function IncidentsPage() {
         {Array.from({ length: 4 }).map((_, i) => (
           <div
             key={i}
-            className="h-28 bg-slate-800 border border-slate-700 rounded-xl animate-pulse"
+            className="h-28 bg-slate-100 border border-slate-300 rounded-xl animate-pulse"
           />
         ))}
       </div>
@@ -151,40 +151,48 @@ export default function IncidentsPage() {
 
   if (error) {
     return (
-      <Card role="alert" className="border-red-800/60 text-red-400 text-sm">{error}<Button className="ml-3" onClick={() => void load()}>Retry</Button></Card>
+      <Card role="alert" className="border-red-300/60 text-red-700 text-sm">{error}<Button className="ml-3" onClick={() => void load()}>Retry</Button></Card>
     );
   }
 
+  const visible = isAuthority ? authorityIncidents : [...myIncidents, ...otherIncidents];
+  const active = visible.filter(i => !['CLOSED', 'RESOLVED'].includes(i.status) && i.approvalStatus !== 'REJECTED');
+  const critical = active.filter(i => i.severity === 'CRITICAL');
+  const reviewing = active.filter(i => i.approvalStatus === 'PENDING');
+  const filtered = Boolean(statusFilter || categoryFilter || severityFilter || approvalFilter);
+
   return (
     <div>
-      <div className="flex items-center justify-between gap-4 mb-8 flex-wrap">
-        <div className="flex items-center gap-3">
-          <AlertTriangle className="text-orange-400" size={28} />
-          <div>
-            <h1 className="text-2xl font-bold text-white">
-              Dashboard
-            </h1>
-            <p className="text-slate-400 text-sm">
-              {isAuthority
-                ? 'Review and manage all emergency incidents'
-                : 'Public incidents reported by the community'}
-            </p>
-          </div>
+      <div className="flex items-center justify-between gap-4 mb-5 flex-wrap">
+        <div>
+          <h1 className="font-bold text-orange-800">{isAuthority ? 'Incident overview' : 'Community alerts'}</h1>
+          <p className="text-slate-600 mt-1">{filtered ? 'Showing filtered reports' : isAuthority ? 'Review reports and coordinate the response.' : 'Local incident reports and updates from management.'}</p>
         </div>
-        {!isAuthority && (
-          <Link href="/incidents/report" className="inline-flex items-center gap-2 rounded-lg border border-slate-600 px-3 py-2 text-sm text-white hover:bg-slate-800">
-              <PlusCircle size={16} />
-              Report incident
-            </Link>
-        )}
+        <Link href={isAuthority ? '/volunteer-requests' : '/map'} className="font-semibold inline-flex items-center gap-2 text-orange-800 hover:underline">
+          <MapPin size={18}/>{isAuthority ? 'View help offers' : 'Find nearby services'}
+        </Link>
       </div>
-
+      <div role="status" className="grid grid-cols-3 gap-2 sm:gap-4 mb-5">
+        {[
+          {label:'Active', count:active.length, icon:Activity},
+          {label:'Critical', count:critical.length, icon:Siren},
+          {label:'Pending', count:reviewing.length, icon:Clock3},
+        ].map(({label,count,icon:Icon}) => <div key={label} className="rounded-xl bg-white border p-3 sm:p-5">
+          <div className="flex items-center justify-between text-xs sm:text-base text-slate-700 font-medium">
+            {label}<Icon size={19} className="hidden sm:block" aria-hidden="true"/>
+          </div>
+          <strong className={'block mt-1 text-2xl sm:text-3xl ' + (label === 'Critical' && count ? 'text-red-700' : 'text-orange-800')}>{count}</strong>
+        </div>)}
+      </div>
+      {critical.length > 0 && <Link className="block mb-4 bg-red-50 border border-red-200 text-red-800 p-4 rounded-lg font-semibold" href={'/incidents/'+critical[0].id}>Critical report · {critical[0].title}</Link>}
       <Card className="!p-4 mb-6">
-        <div className="flex items-center gap-2 mb-3 text-slate-300 text-sm font-medium">
-          <Filter size={16} className="text-orange-400" />
-          Filters
+        <div className="flex items-center gap-2 mb-3 text-slate-700 font-semibold">
+          <Filter size={16} /> Filters
+          {filtered && <button className="ml-auto text-orange-800" onClick={() => {
+            setApprovalFilter(''); setStatusFilter(''); setCategoryFilter(''); setSeverityFilter('');
+          }}>Clear filters</button>}
         </div>
-        <div className="flex flex-wrap gap-3">
+        <div className={'grid gap-3 grid-cols-1 sm:grid-cols-2 ' + (isAuthority ? 'xl:grid-cols-4' : 'lg:grid-cols-3')}>
           {isAuthority && <select aria-label="Filter by approval" value={approvalFilter} onChange={e => setApprovalFilter(e.target.value)} className={selectClass}>
             <option value="">All reviews</option><option value="PENDING">Awaiting verification</option><option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option>
           </select>}
@@ -232,8 +240,8 @@ export default function IncidentsPage() {
       {isAuthority ? (
         <>
           {authorityIncidents.length === 0 ? (
-            <Card className="text-center py-12 text-slate-400">
-              No incidents match the current filters.
+            <Card className="text-center py-12 text-slate-600">
+              {filtered ? 'No incidents match the current filters.' : 'No incidents have been reported.'}
             </Card>
           ) : (
             <div className="space-y-3">
@@ -247,7 +255,7 @@ export default function IncidentsPage() {
         <div className="space-y-8">
           {myIncidents.length > 0 && (
             <section>
-              <h2 className="text-lg font-semibold text-white mb-3">My reported incidents</h2>
+              <h2 className="text-lg font-semibold text-slate-950 mb-3">My reported incidents</h2>
               <div className="space-y-3">
                 {myIncidents.map((incident) => (
                   <IncidentCard key={incident.id} incident={incident} isAuthority={false} />
@@ -257,9 +265,9 @@ export default function IncidentsPage() {
           )}
 
           <section>
-            <h2 className="text-lg font-semibold text-white mb-3">{statusFilter ? 'Community incidents' : 'Other active incidents'}</h2>
+            <h2 className="text-lg font-semibold text-slate-950 mb-3">{statusFilter ? 'Community incidents' : 'Other active incidents'}</h2>
             {otherIncidents.length === 0 ? (
-              <Card className="text-center py-8 text-slate-400">
+              <Card className="text-center py-8 text-slate-600">
                 No other incidents reported by the community right now.
               </Card>
             ) : (

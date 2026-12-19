@@ -6,7 +6,7 @@ import { AuthGuard } from '@/components/layout/AuthGuard';
 export const metadata: Metadata = {
   title: {
     template: '%s | DRECS',
-    default: 'DRECS | Disaster Coordination',
+    default: 'Disaster coordination',
   },
 };
 

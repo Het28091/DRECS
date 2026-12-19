@@ -1,3 +1,4 @@
+import { audit } from '../utils/audit';
 import { StorageLocation } from '../models/Logistics';
 import { Shelter } from '../models/Shelter';
 import { canOfferHelp } from '../utils/incidentPolicy';
@@ -58,7 +59,7 @@ export const getAllResources = asyncHandler(async (req: AuthRequest, res: Respon
   res.status(200).json({
     success: true,
     count: resources.length,
-    resources: resources.map(r => ({ ...formatResource(r), ...(!['authority', 'admin'].includes(req.user?.role ?? '') && { allocations: [] }) })),
+    resources: resources.map(r => ({ ...formatResource(r), ...(!['authority', 'admin'].includes(req.user?.role ?? '') && { allocations: [], location: null, storageId: undefined }) })),
   });
 });
 
@@ -81,7 +82,7 @@ export const getResourceById = asyncHandler(async (req: AuthRequest, res: Respon
 
   res.status(200).json({
     success: true,
-    resource: { ...formatResource(resource), ...(!['authority', 'admin'].includes(req.user?.role ?? '') && { allocations: [] }) },
+    resource: { ...formatResource(resource), ...(!['authority', 'admin'].includes(req.user?.role ?? '') && { allocations: [], location: null, storageId: undefined }) },
   });
 });
 
@@ -139,6 +140,7 @@ export const updateResource = asyncHandler(async (req: AuthRequest, res: Respons
     throw createError('Resource not found', 404);
   }
 
+  const previousQuantity = resource.quantity;
   const { name, category, quantity, unit, location, status } = req.body;
 
   if (resource.logisticsLinked && ((name !== undefined && name !== resource.name) || (category !== undefined && category !== resource.category) || (unit !== undefined && unit !== resource.unit) || location !== undefined)) throw createError('Linked inventory identity and storage cannot be changed; create a separate resource lot', 409);
@@ -175,7 +177,14 @@ export const updateResource = asyncHandler(async (req: AuthRequest, res: Respons
     resource.status = status;
   }
 
-  await resource.save();
+  if (previousQuantity !== resource.quantity && !req.body.reason)
+    throw createError('Enter a reason for changing stock.', 400);
+  await Resource.db.transaction(async session => {
+    await resource.save({ session });
+    if (previousQuantity !== resource.quantity)
+      await audit('stock_adjustment', { actor:req.user!.id, target:String(resource._id),
+        before:previousQuantity, after:resource.quantity, reason:req.body.reason }, session);
+  });
 
   res.status(200).json({
     success: true,

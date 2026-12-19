@@ -2,6 +2,9 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { Providers } from './providers';
 
+// Per-request script nonces require dynamic HTML.
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: {
     template: '%s | DRECS',
@@ -10,9 +13,9 @@ export const metadata: Metadata = {
   description:
     'Coordinate incident reports, volunteer support, shelters and emergency supplies.',
   icons: {
-    icon: '/favicon.svg',
-    shortcut: '/favicon.svg',
-    apple: '/favicon.svg',
+    icon: [{url:'/favicon.svg?v=3',type:'image/svg+xml'},{url:'/drecs-32.png',sizes:'32x32'}],
+    shortcut: '/favicon.svg?v=3',
+    apple: '/drecs-180.png',
   },
 };
 
@@ -23,9 +26,6 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <head>
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-      </head>
       <body>
         <Providers>{children}</Providers>
       </body>

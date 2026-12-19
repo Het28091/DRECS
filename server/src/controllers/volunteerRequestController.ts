@@ -1,3 +1,4 @@
+import { publicTitle } from '../utils/publicIncident';
 import { canOfferHelp } from "../utils/incidentPolicy";
 import { Response } from "express";
 import { Types } from "mongoose";
@@ -50,7 +51,7 @@ const formatIncidentRef = (
   if (ref && typeof ref === "object" && "_id" in ref && ref.title) {
     return {
       id: ref._id.toString(),
-      title: ref.title,
+      title: publicTitle((ref as { category?: string }).category),
     };
   }
 

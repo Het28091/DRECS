@@ -1,3 +1,6 @@
+import { page } from '../utils/page';
+import { audit } from '../utils/audit';
+import { env } from '../config/env';
 import { Response } from 'express';
 import { Types } from 'mongoose';
 import { User, UserRole } from '../models/User';
@@ -9,7 +12,7 @@ import { Resource } from '../models/Resource';
 import { asyncHandler } from '../utils/asyncHandler';
 import { createError } from '../middleware/errorHandler';
 import { AuthRequest } from '../middleware/authMiddleware';
-import { dispatchNotification } from '../socket';
+import { getIO, dispatchNotification } from '../socket';
 
 /**
  * @desc    List all registered users (Admin central management)
@@ -30,12 +33,14 @@ export const getAllUsers = asyncHandler(async (req: AuthRequest, res: Response) 
     filter.$or = [{ name: searchRegex }, { email: searchRegex }];
   }
 
-  const users = await User.find(filter)
+  const pagination = page(req);
+  const users = await User.find({ ...filter, ...pagination.filter })
     .select('name email role isActive createdAt updatedAt')
-    .sort({ createdAt: -1 });
+    .sort({ _id: -1 }).limit(pagination.size + 1);
 
   res.status(200).json({
     success: true,
+    nextCursor: pagination.cursor(users),
     count: users.length,
     users: users.map((u) => ({
       id: u._id.toString(),
@@ -67,19 +72,27 @@ export const updateUserRole = asyncHandler(async (req: AuthRequest, res: Respons
   }
 
   // Prevent self-demotion from admin
-  if (req.params.id === req.user?.id && role !== 'admin') {
+  if (req.params.id.toLowerCase() === req.user?.id && role !== 'admin') {
     throw createError('You cannot demote your own admin account', 400);
   }
 
-  const user = await User.findById(req.params.id);
+  const user = await User.findById(req.params.id).select('+verifiedAt +factor');
   if (!user) {
     throw createError('User not found', 404);
   }
 
+  if (env.NODE_ENV === 'production' && ['admin','authority'].includes(role) && (!user.verifiedAt || !user.factor))
+    throw createError('Verify this account and enroll an authenticator before promotion.', 409);
   const oldRole = user.role;
+  if (oldRole !== role) user.$inc('sessionVersion', 1);
   user.role = role;
-  await user.save();
+  await User.db.transaction(async session => {
+    await user.save({ session });
+    await audit('role_change', {actor: req.user!.id, target: String(user._id), role}, session);
+  });
 
+  if (oldRole !== role) getIO()?.in('user:' + user._id).disconnectSockets(true);
+  console.info(JSON.stringify({event:'role_change', actor:req.user!.id, target:user._id, oldRole, role}));
   // Notify user
   await dispatchNotification({
     recipientId: user._id.toString(),
@@ -118,19 +131,25 @@ export const toggleUserStatus = asyncHandler(async (req: AuthRequest, res: Respo
   }
 
   // Prevent self-deactivation
-  if (req.params.id === req.user?.id && !isActive) {
+  if (req.params.id.toLowerCase() === req.user?.id && !isActive) {
     throw createError('You cannot deactivate your own admin account', 400);
   }
 
-  const user = await User.findById(req.params.id);
+  const user = await User.findById(req.params.id).select('+verifiedAt +factor');
   if (!user) {
     throw createError('User not found', 404);
   }
 
+  if (user.isActive !== isActive) user.$inc('sessionVersion', 1);
   user.isActive = isActive;
-  await user.save();
+  await User.db.transaction(async session => {
+    await user.save({ session });
+    await audit('account_status', {actor: req.user!.id, target: String(user._id), active:isActive}, session);
+  });
 
+  console.info(JSON.stringify({event:'account_status', actor:req.user!.id, target:user._id, isActive}));
   if (!isActive) {
+    getIO()?.in('user:' + user._id).disconnectSockets(true);
     // Dispatch notification if possible
     await dispatchNotification({
       recipientId: user._id.toString(),

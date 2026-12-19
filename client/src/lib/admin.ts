@@ -1,9 +1,10 @@
+import { readPages } from './pages';
 import api from './api';
 import { User, Role } from '../types';
 
 export const getAllUsers = async (params?: { role?: string; isActive?: string; search?: string }) => {
-  const response = await api.get<{ success: boolean; count: number; users: User[] }>('/admin/users', { params });
-  return response.data;
+  const users = await readPages<User>('/admin/users', 'users', params);
+  return { success:true, count:users.length, users };
 };
 
 export const updateUserRole = async (id: string, role: Role) => {

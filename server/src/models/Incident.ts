@@ -183,6 +183,8 @@ const incidentSchema = new Schema<IIncidentDocument>(
 );
 
 incidentSchema.index({ status: 1, createdAt: -1 });
+incidentSchema.index({ approvalStatus: 1, _id: -1 });
+incidentSchema.index({ reportedBy: 1, _id: -1 });
 incidentSchema.index({ category: 1 });
 incidentSchema.index({ severity: 1 });
 

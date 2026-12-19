@@ -53,6 +53,7 @@ export default function ResourcesPage() {
     name: '',
     category: '',
     quantity: 0,
+    reason: '',
     unit: '',
     status: 'AVAILABLE',
   });
@@ -145,6 +146,7 @@ export default function ResourcesPage() {
         name: editData.name,
         category: editData.category,
         quantity: Number(editData.quantity),
+        reason: editData.quantity !== showEditModal.quantity ? editData.reason.trim() : undefined,
         unit: editData.unit,
         status: editData.status as any,
       });
@@ -190,7 +192,7 @@ export default function ResourcesPage() {
       case 'DEPLETED':
         return <Badge variant="danger" className="flex items-center gap-1"><ShieldAlert size={12} /> Depleted</Badge>;
       case 'MAINTENANCE':
-        return <Badge className="bg-slate-700 text-slate-300 flex items-center gap-1"><Wrench size={12} /> Maintenance</Badge>;
+        return <Badge className="bg-slate-200 text-slate-700 flex items-center gap-1"><Wrench size={12} /> Maintenance</Badge>;
       default:
         return <Badge>{status}</Badge>;
     }
@@ -203,25 +205,25 @@ export default function ResourcesPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-2.5">
-            <Package className="text-orange-500" size={26} />
-            Emergency Resource Inventory
+          <h1 className="text-2xl font-bold text-slate-950 flex items-center gap-2.5">
+            <Package className="text-orange-800" size={26} />
+            Resource inventory
           </h1>
-          <p className="text-slate-400 text-sm mt-1">
+          <p className="text-slate-600 text-sm mt-1">
             Track disaster supplies, emergency equipment, and incident reservations.
           </p>
         </div>
 
         {isAuthorityOrAdmin && (
-          <Button onClick={() => { setErrorMsg(''); setShowCreateModal(true); }} className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600">
+          <Button onClick={() => { setErrorMsg(''); setShowCreateModal(true); }} className="flex items-center gap-2 bg-orange-700 hover:bg-orange-800">
             <Plus size={16} /> Add Resource
           </Button>
         )}
       </div>
 
       {/* Filters */}
-      <Card className="p-4 bg-slate-900/80 border-slate-800 flex flex-wrap gap-4 items-center">
-        <div className="flex items-center gap-2 text-slate-400 text-sm">
+      <Card className="p-4 bg-white/80 border-slate-200 flex flex-wrap gap-4 items-center">
+        <div className="flex items-center gap-2 text-slate-600 text-sm">
           <Filter size={16} />
           <span>Filter by:</span>
         </div>
@@ -229,7 +231,7 @@ export default function ResourcesPage() {
         <select
           aria-label="Filter resources by category" value={selectedCategory}
           onChange={(e) => setSelectedCategory(e.target.value)}
-          className="bg-slate-800 text-slate-200 text-sm rounded-lg px-3 py-1.5 border border-slate-700 focus:outline-none focus:border-orange-500"
+          className="bg-slate-100 text-slate-800 text-sm rounded-lg px-3 py-1.5 border border-slate-300 focus:outline-none focus:border-orange-500"
         >
           <option value="">All Categories</option>
           {RESOURCE_CATEGORIES.map((cat) => (
@@ -240,7 +242,7 @@ export default function ResourcesPage() {
         <select
           aria-label="Filter resources by status" value={selectedStatus}
           onChange={(e) => setSelectedStatus(e.target.value)}
-          className="bg-slate-800 text-slate-200 text-sm rounded-lg px-3 py-1.5 border border-slate-700 focus:outline-none focus:border-orange-500"
+          className="bg-slate-100 text-slate-800 text-sm rounded-lg px-3 py-1.5 border border-slate-300 focus:outline-none focus:border-orange-500"
         >
           <option value="">All Statuses</option>
           {RESOURCE_STATUSES.map((st) => (
@@ -248,16 +250,16 @@ export default function ResourcesPage() {
           ))}
         </select>
 
-        <Button variant="ghost" size="sm" onClick={() => fetchResources()} className="ml-auto text-slate-400 hover:text-white">
+        <Button variant="ghost" size="sm" onClick={() => fetchResources()} className="ml-auto text-slate-600 hover:text-slate-950">
           <RefreshCw size={14} className="mr-1" /> Refresh
         </Button>
       </Card>
 
       {/* Resource Grid */}
       {loading ? (
-        <div className="py-20 text-center text-slate-400">Loading resources inventory…</div>
+        <div className="py-20 text-center text-slate-600">Loading resources inventory…</div>
       ) : loadError && resources.length === 0 ? null : resources.length === 0 ? (
-        <Card className="text-center py-16 text-slate-400 bg-slate-900/50">
+        <Card className="text-center py-16 text-slate-600 bg-white/50">
           <Package className="mx-auto text-slate-600 mb-3" size={36} />
           <p className="text-sm font-medium">No resources found matching filters.</p>
         </Card>
@@ -266,14 +268,14 @@ export default function ResourcesPage() {
           {resources.map((item) => {
             const isAvailable = item.status === 'AVAILABLE' || item.status === 'LOW_STOCK';
             return (
-              <Card key={item.id} className="bg-slate-900 border-slate-800 flex flex-col justify-between hover:border-slate-700 transition-colors">
+              <Card key={item.id} className="bg-white border-slate-200 flex flex-col justify-between hover:border-slate-300 transition-colors">
                 <div>
                   <div className="flex items-start justify-between gap-3 mb-3">
                     <div>
-                      <span className="text-xs text-orange-400 font-semibold uppercase tracking-wider block mb-0.5">
+                      <span className="text-xs text-orange-800 font-semibold uppercase tracking-wider block mb-0.5">
                         {item.category}
                       </span>
-                      <h3 className="text-lg font-bold text-white">{item.name}</h3><p className="text-xs text-slate-400">{item.location?.address || 'No source location'} · Reserved for shelters: {item.shelterReserved || 0} {item.unit}</p>
+                      <h3 className="text-lg font-bold text-slate-950 record-name">{item.name}</h3><p className="text-xs text-slate-600">{item.location?.address || 'No source location'} · Reserved for shelters: {item.shelterReserved || 0} {item.unit}</p>
                     </div>
                     {getStatusBadge(item.status)}
                   </div>
@@ -281,18 +283,18 @@ export default function ResourcesPage() {
                   {/* Stock bar */}
                   <div className="my-4 space-y-1.5">
                     <div className="flex justify-between text-xs font-medium">
-                      <span className="text-slate-400">Available / Total</span>
-                      <span className="text-white font-mono">
+                      <span className="text-slate-600">Available / Total</span>
+                      <span className="text-slate-950 font-mono">
                         {item.availableQuantity} / {item.quantity} {item.unit}
                       </span>
                     </div>
-                    <div className="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
+                    <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
                       <div
                         className={`h-full rounded-full transition-all duration-300 ${
                           item.status === 'AVAILABLE'
                             ? 'bg-emerald-500'
                             : item.status === 'LOW_STOCK'
-                            ? 'bg-amber-500'
+                            ? 'bg-orange-700'
                             : 'bg-rose-500'
                         }`}
                         style={{
@@ -303,29 +305,29 @@ export default function ResourcesPage() {
                   </div>
 
                   {item.location?.address && (
-                    <p className="text-xs text-slate-400 mb-3">
-                      📍 <span className="text-slate-300">{item.location.address}</span>
+                    <p className="text-xs text-slate-600 mb-3">
+                      📍 <span className="text-slate-700">{item.location.address}</span>
                     </p>
                   )}
 
                   {/* Allocations list */}
                   {item.allocations && item.allocations.length > 0 && (
-                    <div className="mt-4 pt-3 border-t border-slate-800/80 space-y-2">
-                      <p className="text-xs text-slate-400 font-semibold">Reserved for incidents:</p>
+                    <div className="mt-4 pt-3 border-t border-slate-200/80 space-y-2">
+                      <p className="text-xs text-slate-600 font-semibold">Reserved for incidents:</p>
                       {item.allocations.map((alloc, idx) => (
-                        <div key={idx} className="flex items-center justify-between text-xs bg-slate-800/60 p-2 rounded border border-slate-800">
+                        <div key={idx} className="flex items-center justify-between text-xs bg-slate-100/60 p-2 rounded border border-slate-200">
                           <div>
-                            <p className="text-slate-200 font-medium truncate max-w-[170px]">
+                            <p className="text-slate-800 font-medium truncate max-w-[170px]">
                               {alloc.incidentTitle || `Incident #${alloc.incidentId.slice(-6)}`}
                             </p>
-                            <p className="text-[10px] text-slate-400 font-mono">
+                            <p className="text-xs text-slate-600 font-mono">
                               Qty: {alloc.quantity} {item.unit}
                             </p>
                           </div>
                           {isAuthorityOrAdmin && (
                             <button
                               disabled={submitting} onClick={() => handleRelease(item.id, alloc.incidentId)}
-                              className="text-slate-400 hover:text-amber-400 text-[10px] underline ml-2"
+                              className="text-slate-600 hover:text-orange-800 text-xs underline ml-2"
                               title="Release allocation"
                             >
                               Release
@@ -339,7 +341,7 @@ export default function ResourcesPage() {
 
                 {/* Actions */}
                 {isAuthorityOrAdmin && (
-                  <div className="mt-5 pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2">
+                  <div className="mt-5 pt-3 border-t border-slate-200/80 flex items-center justify-between gap-2">
                     <Button
                       size="sm"
                       disabled={submitting || !incidents.length || !isAvailable || item.availableQuantity <= 0} title={!incidents.length ? 'No active incidents available' : 'Reserve for an incident'}
@@ -347,7 +349,7 @@ export default function ResourcesPage() {
                         setErrorMsg(''); setShowAllocateModal(item);
                         setAllocateData({ incidentId: incidents[0]?.id || '', quantity: Math.min(10, item.availableQuantity), notes: '' });
                       }}
-                      className="flex-1 bg-orange-500/20 text-orange-400 hover:bg-orange-500/30 border border-orange-500/30 text-xs"
+                      className="flex-1 bg-orange-500/20 text-orange-800 hover:bg-orange-500/30 border border-orange-500/30 text-xs"
                     >
                       <Send size={12} className="mr-1.5" /> Allocate
                     </Button>
@@ -360,11 +362,12 @@ export default function ResourcesPage() {
                           name: item.name,
                           category: item.category,
                           quantity: item.quantity,
+                          reason: '',
                           unit: item.unit,
                           status: item.status === 'MAINTENANCE' ? 'MAINTENANCE' : 'AVAILABLE',
                         });
                       }}
-                      className="text-slate-400 hover:text-white"
+                      className="text-slate-600 hover:text-slate-950"
                     >
                       <span className="sr-only">Edit {item.name}</span><Edit size={14} />
                     </Button>
@@ -372,7 +375,7 @@ export default function ResourcesPage() {
                       size="sm"
                       variant="ghost"
                       disabled={submitting} onClick={() => handleDelete(item.id)}
-                      className="text-slate-400 hover:text-rose-400"
+                      className="text-slate-600 hover:text-rose-700"
                     >
                       <span className="sr-only">Delete {item.name}</span><Trash2 size={14} />
                     </Button>
@@ -389,11 +392,11 @@ export default function ResourcesPage() {
       {showCreateModal && (
         <Modal isOpen={Boolean(showCreateModal)} onClose={() => setShowCreateModal(false)} title="Add emergency resource" busy={submitting}>
 
-            {errorMsg && <p role="alert" className="text-xs text-rose-400 bg-rose-950/50 p-2 rounded border border-rose-800">{errorMsg}</p>}
+            {errorMsg && <p role="alert" className="text-xs text-rose-700 bg-rose-100/50 p-2 rounded border border-rose-300">{errorMsg}</p>}
 
-            <form onSubmit={handleCreateSubmit} className="space-y-3"><label className="block text-sm">Storage location<select required className="w-full rounded-lg bg-slate-800 p-2 mt-1" value={selectedStorage} onChange={e => setSelectedStorage(e.target.value)}><option value="">Select source location</option>{storage.map(s => <option key={s._id} value={s._id}>{s.name} · {s.address}</option>)}</select></label>{!storage.length && <p className="text-amber-300 text-sm">Close this form and add a location under Storage locations first.</p>}
+            <form onSubmit={handleCreateSubmit} className="space-y-3"><label className="block text-sm">Storage location<select required className="w-full rounded-lg bg-slate-100 p-2 mt-1" value={selectedStorage} onChange={e => setSelectedStorage(e.target.value)}><option value="">Select source location</option>{storage.map(s => <option key={s._id} value={s._id}>{s.name} · {s.address}</option>)}</select></label>{!storage.length && <p className="text-orange-800 text-sm">Close this form and add a location under Storage locations first.</p>}
               <div>
-                <label htmlFor="resource-field-1" className="block text-xs font-semibold text-slate-300 mb-1">Resource Item Name</label>
+                <label htmlFor="resource-field-1" className="block text-xs font-semibold text-slate-700 mb-1">Resource Item Name</label>
                 <input id="resource-field-1"
                   type="text"
                   required
@@ -401,17 +404,17 @@ export default function ResourcesPage() {
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   placeholder="e.g. High-Capacity Water Pumps"
-                  className="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-orange-500"
+                  className="w-full bg-slate-100 border border-slate-300 rounded-lg p-2.5 text-sm text-slate-950 focus:outline-none focus:border-orange-500"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="resource-field-2" className="block text-xs font-semibold text-slate-300 mb-1">Category</label>
+                  <label htmlFor="resource-field-2" className="block text-xs font-semibold text-slate-700 mb-1">Category</label>
                   <select id="resource-field-2"
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value as any })}
-                    className="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-orange-500"
+                    className="w-full bg-slate-100 border border-slate-300 rounded-lg p-2.5 text-sm text-slate-950 focus:outline-none focus:border-orange-500"
                   >
                     {RESOURCE_CATEGORIES.map((c: any) => (
                       <option key={c} value={c}>{c}</option>
@@ -419,7 +422,7 @@ export default function ResourcesPage() {
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="resource-field-3" className="block text-xs font-semibold text-slate-300 mb-1">Unit Type</label>
+                  <label htmlFor="resource-field-3" className="block text-xs font-semibold text-slate-700 mb-1">Unit Type</label>
                   <input id="resource-field-3"
                     type="text"
                     required
@@ -427,20 +430,20 @@ export default function ResourcesPage() {
                     value={formData.unit}
                     onChange={(e) => setFormData({ ...formData, unit: e.target.value })}
                     placeholder="units, liters, boxes"
-                    className="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-orange-500"
+                    className="w-full bg-slate-100 border border-slate-300 rounded-lg p-2.5 text-sm text-slate-950 focus:outline-none focus:border-orange-500"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="resource-field-4" className="block text-xs font-semibold text-slate-300 mb-1">Total Quantity</label>
+                <label htmlFor="resource-field-4" className="block text-xs font-semibold text-slate-700 mb-1">Total Quantity</label>
                 <input id="resource-field-4"
-                  type="number"
-                  min="0"
+                  type="number" inputMode="numeric" step={1}
+                  min="0" max="1000000000"
                   required
-                  value={formData.quantity}
-                  onChange={(e) => setFormData({ ...formData, quantity: Number(e.target.value) })}
-                  className="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-orange-500"
+                  value={Number.isFinite(formData.quantity) ? formData.quantity : ''}
+                  onChange={(e) => setFormData({ ...formData, quantity: e.target.valueAsNumber })}
+                  className="w-full bg-slate-100 border border-slate-300 rounded-lg p-2.5 text-sm text-slate-950 focus:outline-none focus:border-orange-500"
                 />
               </div>
 
@@ -448,7 +451,7 @@ export default function ResourcesPage() {
 
               <div className="flex items-center justify-end gap-3 pt-3">
                 <Button type="button" disabled={submitting} variant="ghost" onClick={() => setShowCreateModal(false)}>Cancel</Button>
-                <Button type="submit" disabled={submitting} className="bg-orange-500 hover:bg-orange-600">
+                <Button type="submit" disabled={submitting} className="bg-orange-700 hover:bg-orange-800">
                   {submitting ? 'Creating…' : 'Create Resource'}
                 </Button>
               </div>
@@ -460,20 +463,20 @@ export default function ResourcesPage() {
       {showAllocateModal && (
         <Modal isOpen={Boolean(showAllocateModal)} onClose={() => setShowAllocateModal(null)} title="Reserve resource" busy={submitting}>
 
-            <p className="text-xs text-slate-400">
-              Available Inventory: <strong className="text-emerald-400 font-mono">{showAllocateModal.availableQuantity} {showAllocateModal.unit}</strong>
+            <p className="text-xs text-slate-600">
+              Available Inventory: <strong className="text-emerald-700 font-mono">{showAllocateModal.availableQuantity} {showAllocateModal.unit}</strong>
             </p>
 
-            {errorMsg && <p className="text-xs text-rose-400 bg-rose-950/50 p-2 rounded border border-rose-800">{errorMsg}</p>}
+            {errorMsg && <p className="text-xs text-rose-700 bg-rose-100/50 p-2 rounded border border-rose-300">{errorMsg}</p>}
 
             <form onSubmit={handleAllocateSubmit} className="space-y-3">
               <div>
-                <label htmlFor="resource-field-6" className="block text-xs font-semibold text-slate-300 mb-1">Target Active Incident</label>
+                <label htmlFor="resource-field-6" className="block text-xs font-semibold text-slate-700 mb-1">Target Active Incident</label>
                 <select id="resource-field-6"
                   required
                   value={allocateData.incidentId}
                   onChange={(e) => setAllocateData({ ...allocateData, incidentId: e.target.value })}
-                  className="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-orange-500"
+                  className="w-full bg-slate-100 border border-slate-300 rounded-lg p-2.5 text-sm text-slate-950 focus:outline-none focus:border-orange-500"
                 >
                   <option value="">Select an incident…</option>
                   {incidents.map((inc) => (
@@ -483,32 +486,32 @@ export default function ResourcesPage() {
               </div>
 
               <div>
-                <label htmlFor="resource-field-7" className="block text-xs font-semibold text-slate-300 mb-1">Allocation Quantity</label>
+                <label htmlFor="resource-field-7" className="block text-xs font-semibold text-slate-700 mb-1">Allocation Quantity</label>
                 <input id="resource-field-7"
-                  type="number"
+                  type="number" inputMode="numeric" step={1}
                   min="1"
                   max={showAllocateModal.availableQuantity}
                   required
-                  value={allocateData.quantity}
-                  onChange={(e) => setAllocateData({ ...allocateData, quantity: Number(e.target.value) })}
-                  className="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-orange-500"
+                  value={Number.isFinite(allocateData.quantity) ? allocateData.quantity : ''}
+                  onChange={(e) => setAllocateData({ ...allocateData, quantity: e.target.valueAsNumber })}
+                  className="w-full bg-slate-100 border border-slate-300 rounded-lg p-2.5 text-sm text-slate-950 focus:outline-none focus:border-orange-500"
                 />
               </div>
 
               <div>
-                <label htmlFor="resource-field-8" className="block text-xs font-semibold text-slate-300 mb-1">Dispatch Notes</label>
+                <label htmlFor="resource-field-8" className="block text-xs font-semibold text-slate-700 mb-1">Dispatch Notes</label>
                 <input id="resource-field-8"
                   type="text"
                   value={allocateData.notes}
                   onChange={(e) => setAllocateData({ ...allocateData, notes: e.target.value })}
                   placeholder="Purpose of this reservation"
-                  className="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-orange-500"
+                  className="w-full bg-slate-100 border border-slate-300 rounded-lg p-2.5 text-sm text-slate-950 focus:outline-none focus:border-orange-500"
                 />
               </div>
 
               <div className="flex items-center justify-end gap-3 pt-3">
                 <Button type="button" disabled={submitting} variant="ghost" onClick={() => setShowAllocateModal(null)}>Cancel</Button>
-                <Button type="submit" disabled={submitting} className="bg-orange-500 hover:bg-orange-600">
+                <Button type="submit" disabled={submitting} className="bg-orange-700 hover:bg-orange-800">
                   {submitting ? 'Allocating…' : 'Reserve for incident'}
                 </Button>
               </div>
@@ -520,39 +523,39 @@ export default function ResourcesPage() {
       {showEditModal && (
         <Modal isOpen={Boolean(showEditModal)} onClose={() => setShowEditModal(null)} title="Edit resource" busy={submitting}>
 
-            {errorMsg && <p className="text-xs text-rose-400 bg-rose-950/50 p-2 rounded border border-rose-800">{errorMsg}</p>}
+            {errorMsg && <p className="text-xs text-rose-700 bg-rose-100/50 p-2 rounded border border-rose-300">{errorMsg}</p>}
 
             <form onSubmit={handleEditSubmit} className="space-y-3">
               <div>
-                <label htmlFor="resource-field-9" className="block text-xs font-semibold text-slate-300 mb-1">Name</label>
+                <label htmlFor="resource-field-9" className="block text-xs font-semibold text-slate-700 mb-1">Name</label>
                 <input id="resource-field-9"
                   type="text"
                   required
                   minLength={2} maxLength={120}
                   value={editData.name}
                   onChange={(e) => setEditData({ ...editData, name: e.target.value })}
-                  className="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-orange-500"
+                  className="w-full bg-slate-100 border border-slate-300 rounded-lg p-2.5 text-sm text-slate-950 focus:outline-none focus:border-orange-500"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="resource-field-10" className="block text-xs font-semibold text-slate-300 mb-1">Total Quantity</label>
+                  <label htmlFor="resource-field-10" className="block text-xs font-semibold text-slate-700 mb-1">Total Quantity</label>
                   <input id="resource-field-10"
-                    type="number"
-                    min="0"
+                    type="number" inputMode="numeric" step={1}
+                    min="0" max="1000000000"
                     required
-                    value={editData.quantity}
-                    onChange={(e) => setEditData({ ...editData, quantity: Number(e.target.value) })}
-                    className="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-orange-500"
+                    value={Number.isFinite(editData.quantity) ? editData.quantity : ''}
+                    onChange={(e) => setEditData({ ...editData, quantity: e.target.valueAsNumber })}
+                    className="w-full bg-slate-100 border border-slate-300 rounded-lg p-2.5 text-sm text-slate-950 focus:outline-none focus:border-orange-500"
                   />
                 </div>
                 <div>
-                  <label htmlFor="resource-field-11" className="block text-xs font-semibold text-slate-300 mb-1">Availability mode</label>
+                  <label htmlFor="resource-field-11" className="block text-xs font-semibold text-slate-700 mb-1">Availability mode</label>
                   <select id="resource-field-11"
                     value={editData.status}
                     onChange={(e) => setEditData({ ...editData, status: e.target.value })}
-                    className="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-orange-500"
+                    className="w-full bg-slate-100 border border-slate-300 rounded-lg p-2.5 text-sm text-slate-950 focus:outline-none focus:border-orange-500"
                   >
                     <option value="AVAILABLE">Available</option>
                     <option value="MAINTENANCE">Maintenance</option>
@@ -560,9 +563,21 @@ export default function ResourcesPage() {
                 </div>
               </div>
 
+              {editData.quantity !== showEditModal.quantity && (
+                <label className="block text-sm font-semibold">Reason for stock adjustment
+                  <select required value={editData.reason}
+                    onChange={e => setEditData({ ...editData, reason: e.target.value })}
+                    className="mt-1 w-full rounded-lg border border-slate-400 p-3">
+                    <option value="">Select a reason</option>
+                    {['Physical count','New delivery','Damage or expiry','Data correction','Return to supplier'].map(reason =>
+                      <option key={reason} value={reason}>{reason}</option>)}
+                  </select>
+                </label>
+              )}
+
               <div className="flex items-center justify-end gap-3 pt-3">
                 <Button type="button" disabled={submitting} variant="ghost" onClick={() => setShowEditModal(null)}>Cancel</Button>
-                <Button type="submit" disabled={submitting} className="bg-orange-500 hover:bg-orange-600">
+                <Button type="submit" disabled={submitting} className="bg-orange-700 hover:bg-orange-800">
                   {submitting ? 'Saving…' : 'Save Changes'}
                 </Button>
               </div>

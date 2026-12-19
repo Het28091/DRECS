@@ -10,7 +10,7 @@ const text = (min: number, max: number) =>
     .pipe(z.string().min(min).max(max));
 const quantity = z.number().int().positive().max(1000000000);
 export const storageSchema = z
-  .object({
+  .strictObject({
     name: text(2, 120),
     kind: z.enum(["WAREHOUSE", "SHELTER"]),
     shelterId: objectIdSchema.optional(),
@@ -22,11 +22,11 @@ export const storageSchema = z
     (v) => (v.kind === "SHELTER" ? !!v.shelterId : !v.shelterId),
     "Shelter storage requires a shelter; warehouse storage must not have one",
   );
-export const bindStorageSchema = z.object({
+export const bindStorageSchema = z.strictObject({
   resourceId: objectIdSchema,
   storageId: objectIdSchema,
 });
-export const needSchema = z.object({
+export const needSchema = z.strictObject({
   requestKey: z.string().uuid().optional(),
   shelterId: objectIdSchema,
   item: text(2, 120),
@@ -36,14 +36,14 @@ export const needSchema = z.object({
   urgency: z.enum(["NORMAL", "HIGH", "CRITICAL"]),
   notes: text(0, 500).optional(),
 });
-export const reserveSchema = z.object({
+export const reserveSchema = z.strictObject({
   needId: objectIdSchema,
   resourceId: objectIdSchema,
   quantity,
   requestKey: z.string().uuid(),
   sendNow: z.boolean().default(false),
 });
-export const transitionSchema = z.object({
+export const transitionSchema = z.strictObject({
   status: z.enum([
     "DISPATCHED",
     "RECEIVED",
@@ -55,7 +55,7 @@ export const transitionSchema = z.object({
   requestKey: z.string().uuid().optional(),
   notes: text(3, 500).optional(),
 });
-export const consumeSchema = z.object({
+export const consumeSchema = z.strictObject({
   stockId: objectIdSchema,
   quantity,
   notes: text(3, 500),

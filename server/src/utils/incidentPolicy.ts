@@ -13,6 +13,6 @@ export const canOfferHelp = (incident: { approvalStatus?: string; status: string
 
 // All users share the same calendar-day boundary, regardless of server timezone.
 export const incidentReportDay = (now = new Date()) =>
-  new Date(now.getTime() + 330 * 60_000).toISOString().slice(0, 10);
+  now.toISOString().slice(0, 10);
 
 export const DAILY_INCIDENT_LIMIT = 5;

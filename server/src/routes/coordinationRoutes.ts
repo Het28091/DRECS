@@ -108,7 +108,7 @@ export const sendCoordination = asyncHandler(async (req: AuthRequest, res) => {
       title: "New coordination message",
       message: "Open your private conversation for an update.",
       type: "INCIDENT_UPDATE" as const,
-      link: "/incidents/" + req.params.id,
+      link: `/incidents/${req.params.id}?person=${result.owner}#coordination`,
     };
     if (manager(req))
       await dispatchNotification({ ...data, recipientId: result.owner });
@@ -126,7 +126,7 @@ router.get("/", listCoordination);
 router.post(
   "/",
   validateBody(
-    z.object({
+    z.strictObject({
       text: plainText(1, 1200),
       requestKey: z.string().uuid(),
       personId: objectIdSchema.optional(),

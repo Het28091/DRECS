@@ -8,15 +8,15 @@ export const SEVERITY_COLORS: Record<IncidentSeverity, string> = {
 };
 
 export const SHELTER_STATUS_COLORS: Record<ShelterStatus, string> = {
-  ACTIVE: '#38bdf8',
+  ACTIVE: '#ea580c',
   FULL: '#a78bfa',
-  INACTIVE: '#64748b',
+  INACTIVE: '#71717a',
 };
 
 export function createSeverityIcon(severity: IncidentSeverity) {
   if (typeof window === 'undefined') return null as any;
   const L = require('leaflet');
-  const color = SEVERITY_COLORS[severity] ?? '#94a3b8';
+  const color = SEVERITY_COLORS[severity] ?? '#a1a1aa';
 
   return L.divIcon({
     className: 'drecs-severity-marker',
@@ -27,7 +27,7 @@ export function createSeverityIcon(severity: IncidentSeverity) {
         height:16px;
         border-radius:9999px;
         background:${color};
-        border:2px solid #0f172a;
+        border:2px solid #292524;
         box-shadow:0 0 0 2px ${color}55, 0 2px 6px rgba(0,0,0,0.45);
       "></span>
     `,
@@ -40,7 +40,7 @@ export function createSeverityIcon(severity: IncidentSeverity) {
 export function createShelterIcon(status: ShelterStatus) {
   if (typeof window === 'undefined') return null as any;
   const L = require('leaflet');
-  const color = SHELTER_STATUS_COLORS[status] ?? '#38bdf8';
+  const color = SHELTER_STATUS_COLORS[status] ?? '#ea580c';
 
   return L.divIcon({
     className: 'drecs-severity-marker',
@@ -53,9 +53,9 @@ export function createShelterIcon(status: ShelterStatus) {
         height:18px;
         border-radius:4px;
         background:${color};
-        border:2px solid #0f172a;
+        border:2px solid #292524;
         box-shadow:0 0 0 2px ${color}55, 0 2px 6px rgba(0,0,0,0.45);
-        color:#0f172a;
+        color:#292524;
         font-size:10px;
         font-weight:700;
         line-height:1;
@@ -67,6 +67,6 @@ export function createShelterIcon(status: ShelterStatus) {
   });
 }
 
-/** Default map center (Ahmedabad) when no points are available */
-export const DEFAULT_MAP_CENTER: [number, number] = [23.0225, 72.5714];
-export const DEFAULT_MAP_ZOOM = 11;
+/** World overview when no points are available */
+export const DEFAULT_MAP_CENTER: [number, number] = [20, 0];
+export const DEFAULT_MAP_ZOOM = 2;

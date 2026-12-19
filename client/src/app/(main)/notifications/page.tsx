@@ -10,7 +10,7 @@ import { ErrorNotice } from '@/components/ui/ErrorNotice';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Notification } from '@/types';
-import { getMyNotifications, markNotificationAsRead, markAllNotificationsAsRead } from '@/lib/notifications';
+import { notificationHref, getMyNotifications, markNotificationAsRead, markAllNotificationsAsRead } from '@/lib/notifications';
 import { getSocket } from '@/lib/socket';
 
 export default function NotificationsPage() {
@@ -83,17 +83,17 @@ export default function NotificationsPage() {
   const getNotificationIcon = (type: string) => {
     switch (type) {
       case 'INCIDENT_UPDATE':
-        return <AlertTriangle size={18} className="text-orange-400" />;
+        return <AlertTriangle size={18} className="text-orange-800" />;
       case 'VOLUNTEER_REQUEST':
-        return <Handshake size={18} className="text-sky-400" />;
+        return <Handshake size={18} className="text-orange-700" />;
       case 'ASSIGNMENT_UPDATE':
-        return <ClipboardList size={18} className="text-emerald-400" />;
+        return <ClipboardList size={18} className="text-emerald-700" />;
       case 'SHELTER_UPDATE':
-        return <Home size={18} className="text-purple-400" />;
+        return <Home size={18} className="text-purple-700" />;
       case 'RESOURCE_UPDATE':
-        return <Package size={18} className="text-amber-400" />;
+        return <Package size={18} className="text-orange-800" />;
       default:
-        return <Shield size={18} className="text-slate-400" />;
+        return <Shield size={18} className="text-slate-600" />;
     }
   };
 
@@ -104,10 +104,10 @@ export default function NotificationsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="p-2 bg-orange-500/10 rounded-xl border border-orange-500/20">
-            <Bell className="text-orange-400" size={26} />
+            <Bell className="text-orange-800" size={26} />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-white flex items-center gap-2">
+            <h1 className="text-2xl font-bold text-slate-950 flex items-center gap-2">
               Notification Center
               {unreadCount > 0 && (
                 <Badge variant="danger" className="text-xs">
@@ -115,7 +115,7 @@ export default function NotificationsPage() {
                 </Badge>
               )}
             </h1>
-            <p className="text-slate-400 text-sm mt-0.5">
+            <p className="text-slate-600 text-sm mt-0.5">
               Updates on incidents, help offers, messages and resources.
             </p>
           </div>
@@ -125,7 +125,7 @@ export default function NotificationsPage() {
           <Button
             disabled={marking} onClick={handleMarkAllRead}
             variant="ghost"
-            className="flex items-center gap-2 text-slate-300 hover:text-white border border-slate-800 hover:bg-slate-800 text-xs"
+            className="flex items-center gap-2 text-slate-700 hover:text-slate-950 border border-slate-200 hover:bg-slate-100 text-xs"
           >
             <CheckCheck size={16} /> Mark All as Read
           </Button>
@@ -134,12 +134,12 @@ export default function NotificationsPage() {
 
       {/* Notifications list */}
       {loading ? (
-        <div className="py-20 text-center text-slate-400">Loading notifications…</div>
+        <div className="py-20 text-center text-slate-600">Loading notifications…</div>
       ) : loadError && notifications.length === 0 ? null : notifications.length === 0 ? (
-        <Card className="text-center py-16 text-slate-400 bg-slate-900/50">
+        <Card className="text-center py-16 text-slate-600 bg-white/50">
           <Bell className="mx-auto text-slate-600 mb-3" size={36} />
           <p className="text-sm font-medium">You have no notifications yet.</p>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs text-slate-600 mt-1">
             Activity alerts for reported incidents and assignment dispatches will appear here instantly.
           </p>
         </Card>
@@ -157,23 +157,23 @@ export default function NotificationsPage() {
 
                 className={`p-4 transition-all duration-150 flex items-start justify-between gap-4 ${
                   !n.isRead
-                    ? 'bg-slate-900 border-orange-500/40 shadow-lg shadow-orange-500/5'
-                    : 'bg-slate-900/60 border-slate-800/80 opacity-85 hover:opacity-100'
+                    ? 'bg-white border-orange-500/40 shadow-lg shadow-orange-500/5'
+                    : 'bg-white/60 border-slate-200/80 opacity-85 hover:opacity-100'
                 }`}
               >
                 <div className="flex items-start gap-3.5">
-                  <div className="p-2.5 bg-slate-800/80 rounded-lg border border-slate-700/50 shrink-0 mt-0.5">
+                  <div className="p-2.5 bg-slate-100/80 rounded-lg border border-slate-300/50 shrink-0 mt-0.5">
                     {getNotificationIcon(n.type)}
                   </div>
                   <div>
                     <div className="flex items-center gap-2 mb-1">
-                      <h4 className="text-sm font-bold text-white">{n.title}</h4>
+                      <h4 className="text-sm font-bold text-slate-950">{n.title}</h4>
                       {!n.isRead && (
-                        <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse inline-block" />
+                        <span className="w-2 h-2 rounded-full bg-orange-700 animate-pulse inline-block" />
                       )}
                     </div>
-                    <p className="text-xs text-slate-300 leading-relaxed">{n.message}</p>
-                    <span className="text-[11px] text-slate-500 mt-2 block font-mono">
+                    <p className="text-xs text-slate-700 leading-relaxed">{n.message}</p>
+                    <span className="text-xs text-slate-600 mt-2 block font-mono">
                       {dateFormatted}
                     </span>
                   </div>
@@ -183,9 +183,9 @@ export default function NotificationsPage() {
                 {!n.isRead && <Button variant="outline" disabled={marking} onClick={() => void handleMarkAsRead(n.id, n.isRead)}>Mark read</Button>}
                 {n.link && (
                   <Link
-                    href={n.link.startsWith('/') && !n.link.startsWith('//') ? n.link : '/notifications'}
+                    href={notificationHref(n)}
                     onClick={() => void handleMarkAsRead(n.id, n.isRead)}
-                    className="p-2 text-slate-400 hover:text-orange-400 bg-slate-800 hover:bg-slate-700/80 rounded-lg border border-slate-700 shrink-0 transition-colors"
+                    className="p-2 text-slate-600 hover:text-orange-800 bg-slate-100 hover:bg-slate-200/80 rounded-lg border border-slate-300 shrink-0 transition-colors"
                     aria-label="View related record" title="View related record"
                   >
                     <ExternalLink size={16} />

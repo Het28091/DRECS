@@ -10,6 +10,12 @@ router.post('/', authenticate, asyncHandler(async (req: AuthRequest, res) => {
   res.setHeader('Cache-Control', 'no-store');
   const parsed = chatSchema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ message: 'Enter a question of up to 1,000 characters with a valid conversation history.' }); return; }
+  // Reject common contact details and credential formats before sending chat to a third party.
+  const sensitive = /[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:\+?\d[ ()-]*){10,}|\b(?:password|api[_ -]?key|authorization)\s*[:=]|\bBearer\s+\S+/i;
+  if ([parsed.data.message, ...parsed.data.history.map(item => item.text)].some(text => sensitive.test(text))) {
+    res.status(400).json({message:'Remove contact details and credentials before sending.'});
+    return;
+  }
   const release = acquire(req.user!.id);
   if (!release) { res.setHeader('Retry-After', '60'); res.status(429).json({ message: 'Please wait a minute before sending another question.' }); return; }
   try {

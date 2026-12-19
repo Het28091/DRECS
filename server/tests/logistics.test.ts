@@ -5,9 +5,11 @@ const { isValidMobile } = require('../src/utils/phone');
 const { shortage, matchesNeed, distanceKm, assertTransferAction } = require('../src/utils/logisticsPolicy');
 const { reserveSchema, storageSchema, consumeSchema } = require('../src/utils/logisticsValidation');
 afterEach(() => mock.restoreAll());
-test('Indian mobile plausibility rejects invalid prefixes and common placeholders', () => {
-  for (const phone of ['1234567890','5876543210','9876543210','6789012345','9999999999','9898989898','9123491234','+919815263740','98152637400','abcdef1234']) assert.equal(isValidMobile(phone), false, phone);
-  assert.equal(isValidMobile('9815263740'), true);
+test('International phone validation rejects invalid prefixes and common placeholders', () => {
+  for (const phone of ['1234567890','5876543210','9876543210','6789012345','9999999999','9898989898','9123491234','+919876543210','98152637400','abcdef1234']) assert.equal(isValidMobile(phone), false, phone);
+  for (const number of ['+919815263740','+442079460958','+12025550123','+61293744000'])
+    assert.equal(isValidMobile(number), true, number);
+  assert.equal(isValidMobile('9815263740'), false);
 });
 test('matching never mixes item names, categories or units', () => {
   const r = { name: 'Water Bottles', category: 'Water', unit: 'bottles' };

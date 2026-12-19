@@ -29,11 +29,11 @@ export async function transaction<T>(
     await session.endSession();
   }
 }
-async function activeShelter(id: unknown, session: ClientSession) {
+async function activeShelter(id: string | Types.ObjectId, session: ClientSession) {
   const shelter = await Shelter.findOneAndUpdate(
     { _id: id, status: { $ne: "INACTIVE" } },
     { $set: { logisticsLinked: true }, $inc: { __v: 1 } },
-    { new: true, session },
+    { returnDocument: "after", session },
   );
   if (!shelter) throw createError("Select an active shelter", 400);
   return shelter;
@@ -184,7 +184,7 @@ export async function suggestionsForNeed(id: string) {
   const shelter = await Shelter.findById(need.shelterId).lean();
   if (!shelter) throw createError("Shelter not found", 404);
   const resources = await Resource.find({
-    category: need.category,
+    category: { $eq: need.category as import("../models/Resource").ResourceCategory },
     availableQuantity: { $gt: 0 },
     status: { $ne: "MAINTENANCE" },
     storageId: { $exists: true },
@@ -193,7 +193,7 @@ export async function suggestionsForNeed(id: string) {
     _id: { $in: resources.map((r) => r.storageId) },
   }).lean();
   const active = await Shelter.find({
-    _id: { $in: storage.map((s) => s.shelterId).filter(Boolean) },
+    _id: { $in: storage.map((s) => s.shelterId).filter((id) => id != null) },
     status: { $ne: "INACTIVE" },
   })
     .select("_id")

@@ -1,9 +1,9 @@
+import { readPages } from './pages';
 import api from '@/lib/api';
 import {
   CreateIncidentData,
   Incident,
   IncidentResponse,
-  IncidentsResponse,
   IncidentStatus,
 } from '@/types';
 
@@ -13,8 +13,8 @@ export async function createIncident(data: CreateIncidentData): Promise<Incident
 }
 
 export async function fetchMyIncidents(): Promise<Incident[]> {
-  const response = await api.get<IncidentsResponse>('/incidents/my');
-  return response.data.incidents;
+  const incidents = await readPages<Incident>('/incidents/my', 'incidents');
+  return incidents;
 }
 
 export async function fetchAllIncidents(filters?: {
@@ -22,10 +22,8 @@ export async function fetchAllIncidents(filters?: {
   category?: string;
   severity?: string;
 }): Promise<Incident[]> {
-  const response = await api.get<IncidentsResponse>('/incidents', {
-    params: filters,
-  });
-  return response.data.incidents;
+  const incidents = await readPages<Incident>('/incidents', 'incidents', filters);
+  return incidents;
 }
 
 export async function getAllIncidents(filters?: {
@@ -33,10 +31,8 @@ export async function getAllIncidents(filters?: {
   category?: string;
   severity?: string;
 }): Promise<{ success: boolean; count: number; incidents: Incident[] }> {
-  const response = await api.get<IncidentsResponse>('/incidents', {
-    params: filters,
-  });
-  return response.data;
+  const incidents = await readPages<Incident>('/incidents', 'incidents', filters);
+  return { success:true, count: incidents.length, incidents };
 }
 
 export async function fetchPublicIncidents(filters?: {
@@ -44,10 +40,8 @@ export async function fetchPublicIncidents(filters?: {
   category?: string;
   severity?: string;
 }): Promise<Incident[]> {
-  const response = await api.get<IncidentsResponse>('/incidents/public', {
-    params: filters,
-  });
-  return response.data.incidents;
+  const incidents = await readPages<Incident>('/incidents/public', 'incidents', filters);
+  return incidents;
 }
 
 export async function fetchIncidentById(id: string): Promise<Incident> {

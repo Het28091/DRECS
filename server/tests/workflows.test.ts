@@ -43,9 +43,9 @@ function notifications() {
   mock.method(Notification, 'create', async (data: any) => ({ _id: new Types.ObjectId(), ...data }));
 }
 
-test('calendar limit resets exactly at midnight India time', () => {
-  assert.equal(incidentReportDay(new Date('2026-10-04T18:29:59Z')), '2026-10-04');
-  assert.equal(incidentReportDay(new Date('2026-10-04T18:30:00Z')), '2026-10-05');
+test('calendar limit resets exactly at midnight UTC', () => {
+  assert.equal(incidentReportDay(new Date('2026-10-04T23:59:59Z')), '2026-10-04');
+  assert.equal(incidentReportDay(new Date('2026-10-05T00:00:00Z')), '2026-10-05');
 });
 test('incident form validates bounds and does not classify or override severity', () => {
   assert.equal(createIncidentSchema.parse(validReport).severity, 'HIGH');
@@ -56,7 +56,7 @@ test('incident form validates bounds and does not classify or override severity'
   assert.equal(createIncidentSchema.safeParse({ ...validReport, title: '   ' }).success, false);
 });
 test('offer help rejects empty fields, invalid phones, excessive skills, and stripped markup', () => {
-  const valid = { availability: 'Today afternoon', skills: ['First aid'], experience: 'Trained in first aid', message: 'I can assist with medical supplies', phoneNumber: '9815263740' };
+  const valid = { availability: 'Today afternoon', skills: ['First aid'], experience: 'Trained in first aid', message: 'I can assist with medical supplies', phoneNumber: '+919815263740' };
   assert.equal(createVolunteerRequestSchema.safeParse(valid).success, true);
   for (const patch of [{ availability: '' }, { skills: Array(11).fill('Rescue') }, { message: '<b></b>' }, { phoneNumber: 'abcdefghij' }, { phoneNumber: '0000000000' }, { phoneNumber: '98765432101' }, { phoneNumber: '+919876543210' }, { phoneNumber: '987654321' }, { phoneNumber: '98765 43210' }]) {
     assert.equal(createVolunteerRequestSchema.safeParse({ ...valid, ...patch }).success, false);

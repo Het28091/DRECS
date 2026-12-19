@@ -1,3 +1,4 @@
+import { publicArea, publicTitle } from '../utils/publicIncident';
 import { canOfferHelp } from '../utils/incidentPolicy';
 import { Response } from 'express';
 import { Types } from 'mongoose';
@@ -133,7 +134,15 @@ export const getMyAssignments = asyncHandler(async (req: AuthRequest, res: Respo
   res.status(200).json({
     success: true,
     count: assignments.filter(a => a.incidentId).length,
-    assignments: assignments.filter(a => a.incidentId).map(formatAssignment),
+    assignments: assignments.filter(a => a.incidentId).map(a => {
+      const result = formatAssignment(a);
+      const ref = result.incidentId;
+      if (typeof ref !== 'string') {
+        ref.title = publicTitle(ref.category);
+        ref.location = ref.location && publicArea(ref.location, ref.category);
+      }
+      return result;
+    }),
   });
 });
 

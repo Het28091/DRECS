@@ -21,7 +21,7 @@ export function StatusTimeline({ history, showActor = false }: StatusTimelinePro
 
   if (entries.length === 0) {
     return (
-      <p className="text-sm text-slate-500">No status history available yet.</p>
+      <p className="text-sm text-slate-600">No status history available yet.</p>
     );
   }
 
@@ -38,22 +38,22 @@ export function StatusTimeline({ history, showActor = false }: StatusTimelinePro
                 className={`w-3 h-3 rounded-full border-2 shrink-0 mt-1.5 ${
                   isLast
                     ? 'bg-orange-500 border-orange-400'
-                    : 'bg-slate-700 border-slate-500'
+                    : 'bg-slate-200 border-slate-500'
                 }`}
               />
-              {!isLast && <div className="w-px flex-1 bg-slate-700 my-1 min-h-[28px]" />}
+              {!isLast && <div className="w-px flex-1 bg-slate-200 my-1 min-h-[28px]" />}
             </div>
 
             <div className={`pb-6 ${isLast ? '' : ''}`}>
               <div className="flex flex-wrap items-center gap-2 mb-1">
                 <StatusBadge status={entry.status} />
                 {isLast && (
-                  <span className="text-[10px] uppercase tracking-wider text-orange-400/80">
+                  <span className="text-xs uppercase tracking-wider text-orange-800/80">
                     Current
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-500">{formatDate(entry.changedAt)}</p>
+              <p className="text-xs text-slate-600">{formatDate(entry.changedAt)}</p>
               {actor && (
                 <p className="text-xs text-slate-600 mt-0.5">Updated by {actor}</p>
               )}

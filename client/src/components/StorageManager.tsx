@@ -7,7 +7,7 @@ import { Resource, Shelter } from "@/types";
 import { Button } from "./ui/Button";
 
 const input =
-  "w-full rounded-lg border border-slate-600 bg-slate-950 p-2 text-sm";
+  "w-full rounded-lg border border-slate-400 bg-slate-50 p-2 text-sm";
 export function StorageManager({
   resources,
   onChange,
@@ -77,17 +77,17 @@ export function StorageManager({
     }
   }
   return (
-    <details className="rounded-xl border border-slate-700 p-4">
+    <details className="rounded-xl border border-slate-300 p-4">
       <summary className="font-semibold cursor-pointer">
         Storage locations
       </summary>
       <div className="space-y-4 mt-4">
-        <p className="text-sm text-slate-400">
+        <p className="text-sm text-slate-600">
           Create a source location once, then select it when adding inventory.
           Shelters reuse their existing location.
         </p>
         {error && (
-          <p role="alert" className="text-sm text-red-300">
+          <p role="alert" className="text-sm text-red-700">
             {error}
           </p>
         )}
@@ -154,7 +154,7 @@ export function StorageManager({
         </form>
         {resources.some((r) => !r.storageId) && (
           <form
-            className="space-y-2 border-t border-slate-700 pt-4"
+            className="space-y-2 border-t border-slate-300 pt-4"
             onSubmit={(e) => {
               e.preventDefault();
               void save(true);
@@ -202,7 +202,7 @@ export function StorageManager({
             </Button>
           </form>
         )}
-        <ul className="text-sm text-slate-400">
+        <ul className="text-sm text-slate-600">
           {stores.map((s) => (
             <li key={s._id}>
               {s.name} · {s.address}

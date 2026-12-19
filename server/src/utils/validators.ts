@@ -13,7 +13,9 @@ export const validateBody = (schema: ZodSchema) => {
     if (!result.success) {
       res.status(400).json({
         success: false,
-        message: "Validation failed",
+        message: result.error.issues[0]?.code === 'unrecognized_keys'
+          ? 'Unexpected fields. Check the form and try again.'
+          : result.error.issues[0]?.message || 'Validation failed',
         errors: result.error.flatten().fieldErrors,
       });
       return;
@@ -31,7 +33,7 @@ export const sanitizeInputText = (text: string): string => {
   return text
     .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
     .replace(/<[^>]+>/g, "")
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u200B\u202A-\u202E\u2066-\u2069\uFEFF]/g, "")
     .trim();
 };
 
@@ -48,47 +50,49 @@ export const contactSchema = z
   .transform(normalizeContact)
   .refine(
     (v) => isValidMobile(v) || z.string().email().safeParse(v).success,
-    "Enter a valid Indian mobile number (optionally +91) or an email address",
+    "Enter a valid international phone number starting with + or an email address",
   );
 
 // ─── Auth Validation Schemas ──────────────────────────────────────────────────
 
 export const registerSchema = z
-  .object({
+  .strictObject({
+    invitation: z.string().regex(/^[A-Za-z0-9_-]{32}$/, "Invalid registration code").optional(),
     name: z
-      .string({ required_error: "Name is required" })
+      .string({ error: "Name is required" })
       .trim()
       .min(2, "Name must be at least 2 characters long")
       .max(100, "Name must be at most 100 characters")
       .transform(sanitizeInputText)
-      .pipe(z.string().min(2).max(100)),
+      .pipe(z.string().min(2).max(100).regex(/^\p{L}[\p{L}\p{M} .’'\-]*$/u, 'Enter a name using letters, spaces, apostrophes, periods or hyphens')),
     email: z
-      .string({ required_error: "Email is required" })
+      .string({ error: "Email is required" })
       .trim()
       .toLowerCase()
       .email("Invalid email address format")
       .max(254),
     password: z
-      .string({ required_error: "Password is required" })
+      .string({ error: "Password is required" })
       .min(8, "Password must be at least 8 characters long")
+      .refine(v => !/[\u0000-\u001F\u007F]/.test(v), 'Password contains a control character')
       .refine(
         (v) => Buffer.byteLength(v, "utf8") <= 72,
         "Password must be at most 72 UTF-8 bytes",
       ),
-  })
-  .strip();
+  });
 
-export const loginSchema = z.object({
+export const loginSchema = z.strictObject({
+  otp: z.string().regex(/^[0-9]{6}$/, "Enter a six-digit authenticator code").optional(),
   email: z
-    .string({ required_error: "Email is required" })
+    .string({ error: "Email is required" })
     .trim()
     .toLowerCase()
     .email("Invalid email address format")
     .max(254),
   password: z
-    .string({ required_error: "Password is required" })
+    .string({ error: "Password is required" })
     .min(1, "Password is required")
-    .max(1024),
+    .refine(v => !v.includes('\0') && Buffer.byteLength(v, 'utf8') <= 72, 'Invalid password length'),
 });
 
 // ─── Incident Validation Schemas ──────────────────────────────────────────────
@@ -116,9 +120,9 @@ const INCIDENT_STATUSES = [
 ] as const;
 
 export const createIncidentSchema = z
-  .object({
+  .strictObject({
     title: z
-      .string({ required_error: "Title is required" })
+      .string({ error: "Title is required" })
       .trim()
       .min(3, "Title must be at least 3 characters long")
       .max(120, "Title must be at most 120 characters")
@@ -127,7 +131,7 @@ export const createIncidentSchema = z
         message: "Title cannot consist only of whitespace or special tags",
       }),
     description: z
-      .string({ required_error: "Description is required" })
+      .string({ error: "Description is required" })
       .trim()
       .min(10, "Description must be at least 10 characters long")
       .max(2000, "Description must be at most 2000 characters")
@@ -137,18 +141,18 @@ export const createIncidentSchema = z
           "Description cannot consist only of whitespace or special tags",
       }),
     category: z.enum(INCIDENT_CATEGORIES, {
-      errorMap: () => ({ message: "Invalid incident category" }),
+      error: () => ({ message: "Invalid incident category" }),
     }),
     severity: z.enum(INCIDENT_SEVERITIES, {
-      errorMap: () => ({ message: "Invalid severity level" }),
+      error: () => ({ message: "Invalid severity level" }),
     }),
-    location: z.object({
+    location: z.strictObject({
       latitude: z
-        .number({ required_error: "Latitude is required" })
+        .number({ error: "Latitude is required" })
         .min(-90, "Latitude must be between -90 and 90")
         .max(90, "Latitude must be between -90 and 90"),
       longitude: z
-        .number({ required_error: "Longitude is required" })
+        .number({ error: "Longitude is required" })
         .min(-180, "Longitude must be between -180 and 180")
         .max(180, "Longitude must be between -180 and 180"),
       address: z
@@ -166,6 +170,7 @@ export const createIncidentSchema = z
           .max(2048)
           .url()
           .refine((v) => {
+            if (!URL.canParse(v)) return false;
             const u = new URL(v);
             return u.protocol === "https:" && !u.username && !u.password;
           }, "Use an HTTPS image URL without credentials"),
@@ -181,28 +186,28 @@ export const createIncidentSchema = z
     },
   );
 
-export const updateIncidentStatusSchema = z.object({
+export const updateIncidentStatusSchema = z.strictObject({
   note: plainText(3, 500),
   status: z.enum(INCIDENT_STATUSES, {
-    errorMap: () => ({ message: "Invalid incident status" }),
+    error: () => ({ message: "Invalid incident status" }),
   }),
 });
 
-export const assignVolunteerSchema = z.object({
+export const assignVolunteerSchema = z.strictObject({
   volunteerId: z
-    .string({ required_error: "Volunteer ID is required" })
+    .string({ error: "Volunteer ID is required" })
     .regex(/^[a-f\d]{24}$/i, "Invalid volunteer ID"),
 });
 
-export const updateAssignmentStatusSchema = z.object({
+export const updateAssignmentStatusSchema = z.strictObject({
   status: z.enum(["ASSIGNED", "ACCEPTED", "IN_PROGRESS", "COMPLETED"], {
-    errorMap: () => ({ message: "Invalid assignment status" }),
+    error: () => ({ message: "Invalid assignment status" }),
   }),
 });
 
 // ─── Volunteer Request Validation Schemas ─────────────────────────────────────
 
-export const createVolunteerRequestSchema = z.object({
+export const createVolunteerRequestSchema = z.strictObject({
   skills: z.array(plainText(2, 80)).max(10).default([]),
   experience: plainText(0, 2000).default(""),
   message: plainText(10, 1000),
@@ -211,7 +216,7 @@ export const createVolunteerRequestSchema = z.object({
     .string()
     .max(30)
     .transform(normalizeContact)
-    .refine(isValidMobile, "Enter a valid Indian mobile number"),
+    .refine(isValidMobile, "Enter a valid international phone number starting with +"),
 });
 export const updateOfferSchema = createVolunteerRequestSchema
   .partial()
@@ -222,9 +227,9 @@ export const updateOfferSchema = createVolunteerRequestSchema
   })
   .refine((v) => Object.keys(v).length > 0, "Provide an update");
 
-export const reviewVolunteerRequestSchema = z.object({
+export const reviewVolunteerRequestSchema = z.strictObject({
   status: z.enum(["APPROVED", "REJECTED"], {
-    errorMap: () => ({ message: "Status must be APPROVED or REJECTED" }),
+    error: () => ({ message: "Status must be APPROVED or REJECTED" }),
   }),
 });
 
@@ -232,13 +237,13 @@ export const reviewVolunteerRequestSchema = z.object({
 
 const SHELTER_STATUSES = ["ACTIVE", "FULL", "INACTIVE"] as const;
 
-const shelterLocationSchema = z.object({
+const shelterLocationSchema = z.strictObject({
   latitude: z
-    .number({ required_error: "Latitude is required" })
+    .number({ error: "Latitude is required" })
     .min(-90, "Latitude must be between -90 and 90")
     .max(90, "Latitude must be between -90 and 90"),
   longitude: z
-    .number({ required_error: "Longitude is required" })
+    .number({ error: "Longitude is required" })
     .min(-180, "Longitude must be between -180 and 180")
     .max(180, "Longitude must be between -180 and 180"),
   address: z
@@ -250,9 +255,13 @@ const shelterLocationSchema = z.object({
     .or(z.literal("")),
 });
 
-export const createShelterSchema = z.object({
+const validOccupancy = (v: {capacity?:number; currentOccupancy?:number}) =>
+  v.capacity === undefined || v.currentOccupancy === undefined || v.currentOccupancy <= v.capacity;
+const occupancyError = {path:['currentOccupancy'], message:'Occupancy cannot exceed capacity'};
+
+export const createShelterSchema = z.strictObject({
   name: z
-    .string({ required_error: "Name is required" })
+    .string({ error: "Name is required" })
     .trim()
     .min(2, "Name must be at least 2 characters long")
     .max(120, "Name must be at most 120 characters")
@@ -260,7 +269,7 @@ export const createShelterSchema = z.object({
     .pipe(z.string().min(2).max(120)),
   location: shelterLocationSchema,
   capacity: z
-    .number({ required_error: "Capacity is required" })
+    .number({ error: "Capacity is required" })
     .int()
     .min(1, "Capacity must be at least 1")
     .max(1000000),
@@ -275,10 +284,10 @@ export const createShelterSchema = z.object({
   facilities: z.array(plainText(1, 80)).max(20).optional().default([]),
   contactInfo: contactSchema,
   status: z.enum(SHELTER_STATUSES).optional().default("ACTIVE"),
-});
+}).refine(validOccupancy, occupancyError);
 
 export const updateShelterSchema = z
-  .object({
+  .strictObject({
     name: plainText(2, 120).optional(),
     location: shelterLocationSchema.optional(),
     capacity: z.number().finite().int().min(1).max(1000000).optional(),
@@ -287,13 +296,14 @@ export const updateShelterSchema = z
     contactInfo: contactSchema.optional(),
     status: z.enum(SHELTER_STATUSES).optional(),
   })
+  .refine(validOccupancy, occupancyError)
   .refine((data) => Object.keys(data).length > 0, {
     message: "At least one field is required for update",
   });
 
 // ─── Shared reusable schemas ──────────────────────────────────────────────────
 
-export const paginationSchema = z.object({
+export const paginationSchema = z.strictObject({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });
@@ -303,10 +313,11 @@ export const objectIdSchema = z
   .regex(/^[a-f\d]{24}$/i, "Invalid MongoDB ObjectId");
 
 // Resource quantities use whole units; choose an appropriate unit (bottles, boxes, etc.).
-export const createResourceSchema = z.object({
+export const createResourceSchema = z.strictObject({
   storageId: objectIdSchema.optional(),
   name: z
     .string()
+    .max(480)
     .trim()
     .transform(sanitizeInputText)
     .pipe(
@@ -316,12 +327,12 @@ export const createResourceSchema = z.object({
         .max(120),
     ),
   category: z.enum(RESOURCE_CATEGORIES, {
-    errorMap: () => ({ message: "Choose a valid resource category" }),
+    error: () => ({ message: "Choose a valid resource category" }),
   }),
   quantity: z.number().finite().int().min(0).max(1000000000),
   unit: plainText(1, 40).default("units"),
   location: z
-    .object({
+    .strictObject({
       latitude: z.number().finite().min(-90).max(90).optional(),
       longitude: z.number().finite().min(-180).max(180).optional(),
       address: plainText(0, 300).optional(),
@@ -334,14 +345,20 @@ export const createResourceSchema = z.object({
   status: z.enum(RESOURCE_STATUSES).default("AVAILABLE"),
 });
 export const updateResourceSchema = createResourceSchema
+  .omit({ storageId: true })
   .partial()
+  .extend({
+    reason: z.enum(['Physical count','New delivery','Damage or expiry','Data correction','Return to supplier']).optional(),
+    unit: plainText(1, 40).optional(),
+    status: z.enum(RESOURCE_STATUSES).optional(),
+  })
   .refine(
     (data) => Object.keys(data).length > 0,
     "At least one field is required",
   );
-export const allocateResourceSchema = z.object({
+export const allocateResourceSchema = z.strictObject({
   incidentId: objectIdSchema,
   quantity: z.number().finite().int().min(1).max(1000000000),
   notes: plainText(0, 300).optional(),
 });
-export const releaseResourceSchema = z.object({ incidentId: objectIdSchema });
+export const releaseResourceSchema = z.strictObject({ incidentId: objectIdSchema });

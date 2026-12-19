@@ -15,6 +15,7 @@ interface MapContainerProps {
   incidents: MapIncident[];
   shelters?: Shelter[];
   /** Increment to re-fit map bounds to all markers */
+  onReady?: (map: L.Map | null) => void;
   fitToken?: number;
 }
 
@@ -45,6 +46,7 @@ function isValidPoint(lat: number, lng: number) {
 export function MapContainer({
   incidents,
   shelters = [],
+  onReady,
   fitToken = 0,
 }: MapContainerProps) {
   const containerRef = useRef<LeafletHtmlElement | null>(null);
@@ -79,17 +81,23 @@ export function MapContainer({
     markersRef.current = markers;
 
     const invalidate = () => map.invalidateSize();
-    requestAnimationFrame(invalidate);
+    onReady?.(map);
+    const frame = requestAnimationFrame(invalidate);
+    const observer = new ResizeObserver(invalidate);
+    observer.observe(el);
     const timeoutId = window.setTimeout(invalidate, 100);
 
     return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      onReady?.(null);
       window.clearTimeout(timeoutId);
       map.remove();
       mapRef.current = null;
       markersRef.current = null;
       clearLeafletContainer(el);
     };
-  }, []);
+  }, [onReady]);
 
   // Sync markers when incident/shelter data changes
   useEffect(() => {
@@ -109,19 +117,19 @@ export function MapContainer({
 
       marker.bindPopup(`
         <div style="min-width:180px">
-          <p style="font-weight:600;color:#f8fafc;font-size:14px;margin:0 0 6px">${escapeHtml(incident.title)}</p>
-          <dl style="font-size:12px;color:#cbd5e1;margin:0 0 8px">
+          <p style="font-weight:600;color:#fafafa;font-size:14px;margin:0 0 6px">${escapeHtml(incident.title)}</p>
+          <dl style="font-size:12px;color:#d4d4d4;margin:0 0 8px">
             <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:2px">
-              <dt>Category</dt><dd style="font-weight:500;color:#e2e8f0;margin:0">${escapeHtml(incident.category)}</dd>
+              <dt>Category</dt><dd style="font-weight:500;color:#e5e5e5;margin:0">${escapeHtml(incident.category)}</dd>
             </div>
             <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:2px">
-              <dt>Severity</dt><dd style="font-weight:500;color:#e2e8f0;margin:0">${escapeHtml(incident.severity)}</dd>
+              <dt>Severity</dt><dd style="font-weight:500;color:#e5e5e5;margin:0">${escapeHtml(incident.severity)}</dd>
             </div>
             <div style="display:flex;justify-content:space-between;gap:12px">
-              <dt>Status</dt><dd style="font-weight:500;color:#e2e8f0;margin:0">${escapeHtml(incident.status.replace(/_/g, ' '))}</dd>
+              <dt>Status</dt><dd style="font-weight:500;color:#e5e5e5;margin:0">${escapeHtml(incident.status.replace(/_/g, ' '))}</dd>
             </div>
           </dl>
-          <a href="/incidents/${incident.id}" style="font-size:12px;font-weight:500;color:#ea580c;text-decoration:underline">View details →</a>
+          <a href="/incidents/${incident.id}" style="font-size:12px;font-weight:500;color:#fdba74;text-decoration:underline">View details →</a>
         </div>
       `);
 
@@ -138,16 +146,16 @@ export function MapContainer({
 
       marker.bindPopup(`
         <div style="min-width:180px">
-          <p style="font-weight:600;color:#f8fafc;font-size:14px;margin:0 0 6px">${escapeHtml(shelter.name)}</p>
-          <dl style="font-size:12px;color:#cbd5e1;margin:0">
+          <p style="font-weight:600;color:#fafafa;font-size:14px;margin:0 0 6px">${escapeHtml(shelter.name)}</p>
+          <dl style="font-size:12px;color:#d4d4d4;margin:0">
             <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:2px">
-              <dt>Capacity</dt><dd style="font-weight:500;color:#e2e8f0;margin:0">${shelter.capacity}</dd>
+              <dt>Capacity</dt><dd style="font-weight:500;color:#e5e5e5;margin:0">${shelter.capacity}</dd>
             </div>
             <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:2px">
-              <dt>Occupancy</dt><dd style="font-weight:500;color:#e2e8f0;margin:0">${shelter.currentOccupancy}</dd>
+              <dt>Occupancy</dt><dd style="font-weight:500;color:#e5e5e5;margin:0">${shelter.currentOccupancy}</dd>
             </div>
             <div style="display:flex;justify-content:space-between;gap:12px">
-              <dt>Status</dt><dd style="font-weight:500;color:#e2e8f0;margin:0">${escapeHtml(shelter.status)}</dd>
+              <dt>Status</dt><dd style="font-weight:500;color:#e5e5e5;margin:0">${escapeHtml(shelter.status)}</dd>
             </div>
           </dl>
         </div>
@@ -189,7 +197,7 @@ export function MapContainer({
   return (
     <div
       ref={containerRef}
-      className="h-full w-full rounded-xl z-0 bg-slate-800"
+      className="h-full w-full min-h-0 rounded-xl z-0 bg-slate-100"
     />
   );
 }

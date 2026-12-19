@@ -4,7 +4,7 @@ import Link from "next/link";
 import api from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { useLiveRefresh } from "@/hooks/useLiveRefresh";
-const input = "w-full rounded-lg border border-slate-600 bg-slate-900 p-2";
+const input = "w-full rounded-lg border border-slate-400 bg-white p-2";
 export default function HelpOffers() {
   const { user } = useAuth(),
     manager = ["authority", "admin"].includes(user?.role || "");
@@ -66,13 +66,13 @@ export default function HelpOffers() {
       <h1 className="text-2xl font-bold">
         {manager ? "Help offers" : "My help offers"}
       </h1>
-      <p className="text-slate-400">
+      <p className="text-slate-600">
         {manager
           ? "Review availability and coordinate with volunteers from each incident."
           : "Manage the availability and contact details shared with management."}
       </p>
       {error && (
-        <p role="alert" className="text-red-300">
+        <p role="alert" className="text-red-700">
           {error}
         </p>
       )}
@@ -108,7 +108,7 @@ export default function HelpOffers() {
           return (
             <article
               key={o.id}
-              className="rounded-xl border border-slate-700 p-4 space-y-3"
+              className="rounded-xl border border-slate-300 p-4 space-y-3"
             >
               <h2 className="font-semibold">
                 <Link
@@ -119,7 +119,7 @@ export default function HelpOffers() {
                 </Link>
               </h2>
               <p>
-                {manager ? o.userId?.name + " · " : ""}
+                {manager && <><bdi className="record-name">{o.userId?.name || "Helper"}</bdi> · </>}
                 {!active
                   ? "Inactive"
                   : closed
@@ -131,7 +131,7 @@ export default function HelpOffers() {
                 Availability: {o.availability || "Not specified"}
               </p>
               <p>Contact: {o.phoneNumber}</p>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-600">
                 Last shared{" "}
                 {new Date(o.updatedAt || o.createdAt).toLocaleString()}. Confirm
                 current availability with the person.
@@ -173,9 +173,9 @@ export default function HelpOffers() {
                         />
                       </label>
                       <label className="block">
-                        Mobile number
+                        Phone number with country code
                         <input
-                          type="tel"
+                          type="tel" placeholder="+44 20 7946 0958"
                           required
                           maxLength={30}
                           className={input}
@@ -187,7 +187,7 @@ export default function HelpOffers() {
                       </label>
                       <button
                         disabled={busy}
-                        className="rounded bg-orange-600 px-4 py-2"
+                        className="rounded bg-orange-700 text-white px-4 py-2"
                       >
                         Save changes
                       </button>
@@ -217,7 +217,7 @@ export default function HelpOffers() {
                     </button>
                   )}
                   <button
-                    className="underline text-orange-300"
+                    className="underline text-orange-800"
                     disabled={busy}
                     onClick={() => {
                       if (
@@ -242,9 +242,9 @@ export default function HelpOffers() {
           );
         })}
       {!manager && legacy.length > 0 && (
-        <details className="rounded-xl border border-slate-700 p-4">
+        <details className="rounded-xl border border-slate-300 p-4">
           <summary className="cursor-pointer">Historical task records</summary>
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-slate-600">
             Previous task records are available for reference.
           </p>
           {legacy.map((a) => (

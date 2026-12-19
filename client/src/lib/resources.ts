@@ -24,7 +24,7 @@ export const createResource = async (data: {
   return response.data;
 };
 
-export const updateResource = async (id: string, data: Partial<Resource>) => {
+export const updateResource = async (id: string, data: Partial<Resource> & { reason?: string }) => {
   const response = await api.patch<ResourceResponse>(`/resources/${id}`, data);
   return response.data;
 };

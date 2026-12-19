@@ -7,15 +7,10 @@ module.exports = {
   ],
   theme: {
     extend: {
+      fontSize: { xs: ['0.875rem','1.3rem'], sm: ['1rem','1.5rem'] },
       colors: {
-        brand: {
-          50: '#f0f9ff',
-          100: '#e0f2fe',
-          500: '#0284c7',
-          600: '#0284c7',
-          700: '#0369a1',
-          900: '#0c4a6e',
-        },
+        slate: require('tailwindcss/colors').neutral,
+        brand: require('tailwindcss/colors').orange,
         emergency: {
           critical: '#ef4444',
           high: '#f97316',

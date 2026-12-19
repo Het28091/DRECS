@@ -19,7 +19,7 @@ import { fetchShelters } from "@/lib/shelters";
 import { Resource, Shelter } from "@/types";
 import { RESOURCE_CATEGORIES } from "@/lib/constants";
 const input =
-  "w-full rounded-lg border border-slate-600 bg-slate-950 p-2 text-sm";
+  "w-full rounded-lg border border-slate-400 bg-slate-50 p-2 text-sm";
 const empty: LogisticsData = {
   storage: [],
   needs: [],
@@ -57,36 +57,42 @@ export default function SupplyBoard() {
     [quantity, setQuantity] = useState(1),
     [notes, setNotes] = useState(""),
     [sendNow, setSendNow] = useState(true);
-  const [need, setNeed] = useState({
+  const initialNeed = {
     item: "",
     category: "Water",
     unit: "bottles",
     requested: 10,
     urgency: "NORMAL",
     notes: "",
-  });
+  };
+  const [need, setNeed] = useState(initialNeed);
+  const revision = useRef(0);
+  const [formVersion, setFormVersion] = useState(0);
   const needRetry = useRef({ body: "", key: "" });
   const lock = useRef(false);
   const load = useCallback(async () => {
     if (!allowed) return;
+    const version = ++revision.current;
     try {
       const [d, r, s] = await Promise.all([
         getLogistics(shelterId || undefined),
         getAllResources(),
         fetchShelters(),
       ]);
+      if (version !== revision.current) return;
       setData(d);
       setResources(r.resources);
       setShelters(s);
       setShelterId((current) => current || s[0]?.id || "");
     } catch (e: any) {
-      setError(e.response?.data?.message || "Could not load supplies");
+      if (version === revision.current) setError(e.response?.data?.message || "Could not load supplies");
     } finally {
-      setLoading(false);
+      if (version === revision.current) setLoading(false);
     }
   }, [allowed, shelterId]);
   useEffect(() => {
     void load();
+    return () => { revision.current++; };
   }, [load]);
   useLiveRefresh(load, allowed && !busy);
   async function act(work: () => Promise<unknown>, text: string) {
@@ -124,6 +130,8 @@ export default function SupplyBoard() {
       requestKey: needRetry.current.key,
     });
     needRetry.current = { body: "", key: "" };
+    setNeed(initialNeed);
+    setFormVersion((version) => version + 1);
   }
   function confirm(a: Omit<Action, "requestKey">) {
     setAction({ ...a, requestKey: crypto.randomUUID() });
@@ -173,22 +181,22 @@ export default function SupplyBoard() {
     <div className="max-w-6xl mx-auto space-y-5">
       <header>
         <h1 className="text-2xl font-bold">Shelter supplies</h1>
-        <p className="text-sm text-slate-400 mt-1">
+        <p className="text-sm text-slate-600 mt-1">
           Choose a shelter, record what it needs, and track deliveries. Manage
           source stock in{" "}
-          <Link className="underline text-amber-300" href="/resources">
+          <Link className="underline text-orange-800" href="/resources">
             Inventory
           </Link>
           .
         </p>
       </header>
       {error && !action && (
-        <p role="alert" className="text-red-300">
+        <p role="alert" className="text-red-700">
           {error}
         </p>
       )}
       {notice && (
-        <p role="status" className="text-emerald-300">
+        <p role="status" className="text-emerald-700">
           {notice}
         </p>
       )}
@@ -197,12 +205,17 @@ export default function SupplyBoard() {
         <select
           className={input}
           value={shelterId}
+          disabled={busy}
           onChange={(e) => {
             setShelterId(e.target.value);
+            setNeed(initialNeed);
+            setFormVersion((version) => version + 1);
+            setError("");
+            setNotice("");
             setSuggestions(null);
           }}
         >
-          <option value="">Choose a shelter</option>
+          <option disabled value="">Choose a shelter</option>
           {shelters.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}
@@ -222,7 +235,7 @@ export default function SupplyBoard() {
       )}
       {selected && (
         <>
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-slate-600">
             {selected.location.address} · {selected.currentOccupancy}/
             {selected.capacity} people · Updated{" "}
             {new Date(selected.updatedAt || "").toLocaleString()}
@@ -245,12 +258,13 @@ export default function SupplyBoard() {
                   <summary className="font-semibold cursor-pointer">
                     Record additional supplies needed
                   </summary>
-                  <p className="text-xs text-slate-400 my-3">
+                  <p className="text-xs text-slate-600 my-3">
                     Check stock already at this shelter and existing requests
                     first. This creates an additional request, not a target
                     stock level.
                   </p>
                   <form
+                    key={formVersion}
                     className="grid sm:grid-cols-2 gap-3"
                     onSubmit={(e) => {
                       e.preventDefault();
@@ -404,7 +418,7 @@ export default function SupplyBoard() {
                       Requested {n.requested} · Received {n.fulfilled} ·
                       Prepared / on the way {n.committed} {n.unit}
                     </p>
-                    <p className="text-amber-300">
+                    <p className="text-orange-800">
                       Still needed: {n.shortage} {n.unit}
                     </p>
                     <Button
@@ -419,6 +433,7 @@ export default function SupplyBoard() {
                         setBusy(true);
                         setError("");
                         try {
+                          setSuggestions(null);
                           setSuggestions(await getSuggestions(n._id));
                         } catch {
                           setError("Could not find stock. Please retry.");
@@ -433,12 +448,12 @@ export default function SupplyBoard() {
                   </Card>
                 ))}
               </div>
-              {suggestions && (
+              {suggestions && suggestions.need.shelterId === shelterId && (
                 <Card className="space-y-3">
                   <h2 className="font-semibold">
                     Sources for {suggestions.need.item}
                   </h2>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-slate-600">
                     {suggestions.distanceNote}
                   </p>
                   {!suggestions.suggestions.length && (
@@ -450,11 +465,11 @@ export default function SupplyBoard() {
                   {suggestions.suggestions.map((s) => (
                     <div
                       key={s.resourceId}
-                      className="border-t border-slate-700 pt-3 flex flex-wrap justify-between gap-3"
+                      className="border-t border-slate-300 pt-3 flex flex-wrap justify-between gap-3"
                     >
                       <div>
                         <p>{s.storageName}</p>
-                        <p className="text-xs text-slate-400">
+                        <p className="text-xs text-slate-600">
                           {s.address} · {s.distanceKm} km · {s.available}{" "}
                           {s.unit} available
                         </p>
@@ -518,7 +533,7 @@ export default function SupplyBoard() {
                       }{" "}
                       · {new Date(t.createdAt).toLocaleString()}
                     </p>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-slate-600">
                       Received{" "}
                       {t.receivedQuantity ||
                         (t.status === "RECEIVED" ? t.quantity : 0)}{" "}
@@ -606,36 +621,36 @@ export default function SupplyBoard() {
               ))}
             </div>
           )}
-          <details className="rounded-xl border border-slate-700 p-3">
+          <details className="rounded-xl border border-slate-300 p-3">
             <summary className="cursor-pointer">Movement history</summary>
             <Card>
               <h2 className="font-semibold mb-3">Recent movements</h2>
-              <p className="text-xs text-slate-400 mb-3">
+              <p className="text-xs text-slate-600 mb-3">
                 Latest 100 movements for this shelter.
               </p>
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
+                <table className="record-table w-full text-left text-sm">
                   <thead>
                     <tr>
-                      <th className="p-2">When</th>
-                      <th className="p-2">Item</th>
-                      <th className="p-2">Action</th>
-                      <th className="p-2">Quantity</th>
-                      <th className="p-2">Notes</th>
+                      <th scope="col" className="p-2">When</th>
+                      <th scope="col" className="p-2">Item</th>
+                      <th scope="col" className="p-2">Action</th>
+                      <th scope="col" className="p-2">Quantity</th>
+                      <th scope="col" className="p-2">Notes</th>
                     </tr>
                   </thead>
                   <tbody>
                     {data.ledger
                       .filter((l) => l.shelterId === shelterId)
                       .map((l) => (
-                        <tr key={l._id} className="border-t border-slate-700">
-                          <td className="p-2">
+                        <tr key={l._id} className="border-t border-slate-300">
+                          <td data-label="When" className="p-2">
                             {new Date(l.createdAt).toLocaleString()}
                           </td>
-                          <td className="p-2">{item(l.resourceId)}</td>
-                          <td className="p-2">{l.action.toLowerCase()}</td>
-                          <td className="p-2">{l.quantity}</td>
-                          <td className="p-2">{l.notes || "—"}</td>
+                          <td data-label="Item" className="p-2">{item(l.resourceId)}</td>
+                          <td data-label="Action" className="p-2">{l.action.toLowerCase()}</td>
+                          <td data-label="Quantity" className="p-2">{l.quantity}</td>
+                          <td data-label="Notes" className="p-2">{l.notes || "—"}</td>
                         </tr>
                       ))}
                   </tbody>
@@ -658,9 +673,9 @@ export default function SupplyBoard() {
             void commit();
           }}
         >
-          <p className="text-sm text-slate-300">{action?.detail}</p>
+          <p className="text-sm text-slate-700">{action?.detail}</p>
           {error && (
-            <p role="alert" className="text-red-300">
+            <p role="alert" className="text-red-700">
               {error}
             </p>
           )}

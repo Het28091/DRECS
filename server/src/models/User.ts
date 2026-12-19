@@ -4,6 +4,12 @@ import bcrypt from 'bcryptjs';
 export type UserRole = 'citizen' | 'volunteer' | 'authority' | 'admin';
 
 export interface IUser {
+  verifiedAt?: Date;
+  staffActiveAt?: Date;
+  factor?: string;
+  factorStep?: number;
+  demoAccount?: boolean;
+  sessionVersion: number;
   incidentReportDay?: string;
   incidentReportCount?: number;
   name: string;
@@ -25,6 +31,12 @@ export type IUserModel = Model<IUserDocument, {}, IUserMethods>;
 
 const userSchema = new Schema<IUserDocument, IUserModel, IUserMethods>(
   {
+    verifiedAt: { type: Date, select: false },
+    staffActiveAt: { type: Date, select: false },
+    factor: { type: String, select: false },
+    factorStep: { type: Number, select: false },
+    demoAccount: { type: Boolean, select: false },
+    sessionVersion: { type: Number, default: 0 },
     incidentReportDay: { type: String, select: false },
     incidentReportCount: { type: Number, default: 0, select: false },
     name: {
@@ -62,21 +74,14 @@ const userSchema = new Schema<IUserDocument, IUserModel, IUserMethods>(
   },
   {
     timestamps: true,
+    optimisticConcurrency: true,
   },
 );
 
 // Pre-save hook: Hash password if modified
-userSchema.pre('save', async function (next) {
-  if (!this.isModified('password') || !this.password) {
-    return next();
-  }
-
-  try {
-    const salt = await bcrypt.genSalt(10);
-    this.password = await bcrypt.hash(this.password, salt);
-    next();
-  } catch (error: any) {
-    next(error);
+userSchema.pre('save', async function () {
+  if (this.isModified('password') && this.password) {
+    this.password = await bcrypt.hash(this.password, 12);
   }
 });
 

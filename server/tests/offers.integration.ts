@@ -101,7 +101,7 @@ async function report(approvalStatus = "APPROVED") {
 const offer = {
   message: "I can distribute supplies",
   availability: "Today afternoon",
-  phoneNumber: "9815263740",
+  phoneNumber: "+919815263740",
   skills: [],
   experience: "",
 };
@@ -318,6 +318,12 @@ test("helpers cannot read another conversation; messages retry without duplicati
     409,
   );
   assert.equal(await CoordinationMessage.countDocuments(), 1);
+  const alerts = await mongoose.model("Notification").find({
+    recipient: manager._id, title: "New coordination message",
+  });
+  assert.equal(alerts.length, 1);
+  assert.equal(alerts[0].link, `/incidents/${id}?person=${other._id}#coordination`);
+  assert.ok(!alerts[0].message.includes(body.text));
 });
 test("resolved conversations remain readable but refuse new messages", async () => {
   const i = await report(),
@@ -360,8 +366,8 @@ test("HTTP routes enforce management access and disable legacy review/task mutat
       base = "http://127.0.0.1:" + server.address().port + "/api";
     const headers = {
       "Content-Type": "application/json",
-      Authorization:
-        "Bearer " +
+      Origin: require('../src/config/env').env.CLIENT_URL,
+      Cookie: "drecs_session=" +
         generateAccessToken({
           id: String(citizen._id),
           role: citizen.role,
@@ -437,4 +443,73 @@ test("historical direct assignments retain private coordination access without r
     201,
   );
   assert.equal((await Incident.findById(id)).status, "UNDER_REVIEW");
+});
+
+test('browser sessions require trusted writes and are revoked on logout', async () => {
+  const express = require('express');
+  const app = express();
+  app.use(express.json());
+  app.use('/api', require('../src/routes').apiRoutes);
+  app.use(require('../src/middleware/errorHandler').errorHandler);
+  const server = await new Promise<any>(resolve => {
+    const instance = app.listen(0, '127.0.0.1', () => resolve(instance));
+  });
+  const base = 'http://127.0.0.1:' + server.address().port + '/api';
+  const origin = require('../src/config/env').env.CLIENT_URL;
+  try {
+    const login = await fetch(base + '/auth/login', {method:'POST', headers: {origin, 'Content-Type':'application/json'},
+      body: JSON.stringify({email:citizen.email,password:'Test123!'})});
+    assert.equal(login.status,200);
+    const header = login.headers.get('set-cookie')!;
+    assert.match(header,/HttpOnly/i);
+    assert.match(header,/SameSite=Strict/i);
+    assert.equal((await login.json()).token, undefined);
+    const cookie = header.split(';')[0];
+    const me = () => fetch(base + '/auth/me', {headers:{cookie}});
+    assert.equal((await me()).status,200);
+    assert.equal((await fetch(base + '/auth/me', { headers:{Authorization:'Bearer '+cookie.split('=')[1]} })).status,401);
+    const post = (path:string, headers:Record<string,string>) =>
+      fetch(base + path, {method:'POST',headers:{...headers,'Content-Type':'application/json'},body:'{}'});
+    assert.equal((await post('/map/facilities',{})).status,401);
+    assert.equal((await post('/map/facilities',{cookie,origin})).status,400);
+    assert.equal((await post('/auth/logout',{cookie,origin:'https://foreign.example'})).status,403);
+    assert.equal((await post('/auth/logout',{cookie})).status,403);
+    assert.equal((await me()).status,200);
+    assert.equal((await post('/auth/logout',{cookie,origin})).status,200);
+    assert.equal((await me()).status,401);
+  } finally { await new Promise<void>(done => server.close(() => done())); }
+});
+
+test('member, owner and management incident views apply consistent privacy boundaries', async () => {
+  const {getIncidentById,getPublicIncidents} = require('../src/controllers/incidentController');
+  const {getMapIncidents} = require('../src/controllers/mapController');
+  const item = await report();
+  item.location = {latitude:22.32345, longitude:73.23345, address:'Private address'};
+  item.images = ['https://example.test/private.jpg'];
+  item.statusHistory.push({status:'UNDER_REVIEW',changedBy:manager._id,note:'Internal note'});
+  await item.save();
+  const id = String(item._id);
+  const detail = (await run(getIncidentById,id,{},other)).incident;
+  const list = (await run(getPublicIncidents,id,{},other)).incidents[0];
+  const map = (await run(getMapIncidents,id,{},other)).incidents[0];
+  for (const view of [detail,list,map]) {
+    assert.equal(view.location.latitude,22.32);
+    assert.equal(view.location.longitude,73.23);
+    for (const value of [citizen.id,citizen.name,item.title,item.description,item.images[0],item.location.address,'Internal note'])
+      assert.ok(!JSON.stringify(view).includes(value));
+  }
+  const owner = (await run(getIncidentById,id)).incident;
+  assert.equal(owner.location.address,item.location.address);
+  assert.equal(owner.reportedBy.id,citizen.id);
+  assert.equal(owner.statusHistory[0].note,undefined);
+  const internal = (await run(getIncidentById,id,{},manager)).incident;
+  assert.equal(internal.statusHistory[0].note,'Internal note');
+  assert.equal(internal.location.latitude,item.location.latitude);
+  await report();
+  const first = await run(getPublicIncidents,id,{},other,{limit:'1'});
+  const second = await run(getPublicIncidents,id,{},other,{limit:'1',before:first.nextCursor});
+  assert.equal(first.count,1);
+  assert.equal(second.count,1);
+  assert.notEqual(first.incidents[0].id,second.incidents[0].id);
+  assert.equal(second.nextCursor,null);
 });

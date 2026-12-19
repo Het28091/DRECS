@@ -1,0 +1,37 @@
+name: Security checks
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      MONGOMS_VERSION: 8.2.6
+      MONGOMS_DISABLE_POSTINSTALL: '1'
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Install locked dependencies, audit and generate package inventories
+        run: |
+          for app in server client; do
+            (cd "$app" && npm ci && npm audit && npm sbom --sbom-format=cyclonedx > "$RUNNER_TEMP/$app.cdx.json")
+          done
+      - name: Test and compile
+        run: |
+          npm --prefix server test
+          npm --prefix server run test:integration
+          npm --prefix server run build
+          npm --prefix client run build
+      - name: Record build checksums
+        run: |
+          sha256sum server/package-lock.json client/package-lock.json server/data/*.gz "$RUNNER_TEMP"/*.cdx.json
+          find server/dist client/.next/static -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum

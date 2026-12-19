@@ -14,7 +14,7 @@ import { AuthRequest } from '../middleware/authMiddleware';
  * @access  Authenticated
  */
 export const getOverviewStats = asyncHandler(async (_req: AuthRequest, res: Response) => {
-  const visibility = { approvalStatus: 'APPROVED' };
+  const visibility = { approvalStatus: 'APPROVED' } as const;
   const [
     totalIncidents,
     activeIncidents,

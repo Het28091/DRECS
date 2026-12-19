@@ -55,7 +55,7 @@ test('concurrent reservations cannot exceed unmet demand',async()=>{
 test('cancellation returns reservation exactly once and quantity edits preserve reserved stock',async()=>{
  const s=await setup();const r=await run(handlers.reserveTransfer,reservation(s,60));
  assert.equal((await run(updateResource,{quantity:50},String(s.resource._id))).status,400);
- assert.equal((await run(updateResource,{quantity:80},String(s.resource._id))).status,200);assert.equal((await Resource.findById(s.resource._id)).availableQuantity,20);
+ assert.equal((await run(updateResource,{quantity:80,reason:'Physical count'},String(s.resource._id))).status,200);assert.equal((await Resource.findById(s.resource._id)).availableQuantity,20);
  for(let i=0;i<2;i++)assert.equal((await run(handlers.transitionTransfer,{status:'CANCELLED'},String(r.transfer._id))).status,200);
  assert.equal((await Resource.findById(s.resource._id)).availableQuantity,80);assert.equal((await ShelterNeed.findById(s.need._id)).committed,0);
  assert.equal(await StockMovement.countDocuments({action:'CANCELLED'}),1);
@@ -85,8 +85,8 @@ test('logistics routes reject unauthenticated, citizen, volunteer and deactivate
   assert.equal((await fetch(url)).status,401);
   for(const role of ['citizen','volunteer','authority','admin']) {
    const account=await User.create({name:'Test account',email:role+'@example.test',password:'Test123!',role});
-   const token=jwt.sign({id:String(account._id),role:'admin'},'integration-test-only');
-   const headers={Authorization:'Bearer '+token};
+   const token=require('../src/utils/jwt').generateAccessToken({id:String(account._id),role:'admin'});
+   const headers={Cookie:'drecs_session='+token};
    assert.equal((await fetch(url,{headers})).status,['authority','admin'].includes(role)?200:403);
    await User.updateOne({_id:account._id},{isActive:false});
    assert.equal((await fetch(url,{headers})).status,401);

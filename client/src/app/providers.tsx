@@ -1,5 +1,6 @@
 'use client';
 
+import { validateField } from '@/lib/fieldValidation';
 import { ReactNode } from 'react';
 import { AuthProvider } from '@/context/AuthContext';
 import { SocketProvider } from '@/context/SocketContext';
@@ -12,7 +13,20 @@ import { SocketProvider } from '@/context/SocketContext';
 export function Providers({ children }: { children: ReactNode }) {
   return (
     <AuthProvider>
-      <SocketProvider>{children}</SocketProvider>
+      <SocketProvider>
+        <div className="contents" onInputCapture={event => validateField(event.target)}
+          onSubmitCapture={event => {
+            const form = event.target;
+            if (!(form instanceof HTMLFormElement)) return;
+            Array.from(form.elements).forEach(validateField);
+            if (!form.reportValidity()) {
+              event.preventDefault();
+              event.stopPropagation();
+            }
+          }}>
+          {children}
+        </div>
+      </SocketProvider>
     </AuthProvider>
   );
 }

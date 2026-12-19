@@ -1,3 +1,4 @@
+import { env } from '../config/env';
 import { queryGuard } from '../middleware/queryGuard';
 import locationRoutes from './locationRoutes';
 import chatbotRoutes from './chatbotRoutes';
@@ -16,6 +17,24 @@ import analyticsRoutes from './analyticsRoutes';
 import adminRoutes from './adminRoutes';
 
 const router = Router();
+router.use((req, res, next) => {
+  if (!['GET','HEAD','OPTIONS'].includes(req.method)) {
+    const origin = req.headers.origin;
+    if (req.headers['sec-fetch-site'] === 'cross-site') {
+      res.status(403).json({message:'Cross-site requests are not allowed.'});
+      return;
+    }
+    if (req.headers['content-type'] && !req.is('application/json') && req.headers['content-length'] !== '0') {
+      res.status(415).json({message:'Send a JSON request.'});
+      return;
+    }
+    if ((origin && origin !== env.CLIENT_URL) || (req.headers.cookie && !origin)) {
+      res.status(403).json({message:'Untrusted request origin.'});
+      return;
+    }
+  }
+  next();
+});
 router.use(queryGuard);
 
 router.use('/locations', locationRoutes);

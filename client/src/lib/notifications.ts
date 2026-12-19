@@ -19,3 +19,9 @@ export const markAllNotificationsAsRead = async () => {
   );
   return response.data;
 };
+
+export function notificationHref(item: Notification) {
+  const path = item.link || '';
+  return /^\/(?:dashboard|notifications|shelters|resources|supplies|volunteer-requests|volunteers\/tasks|incidents\/[a-f0-9]{24}(?:\?person=[a-f0-9]{24}#coordination)?)$/i.test(path)
+    ? path : '/notifications';
+}

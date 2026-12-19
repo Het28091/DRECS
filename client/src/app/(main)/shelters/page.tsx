@@ -28,10 +28,10 @@ import { SHELTER_STATUSES } from '@/lib/constants';
 import { Shelter, ShelterStatus } from '@/types';
 
 const inputClass =
-  'w-full px-3.5 py-2.5 bg-slate-900/80 border border-slate-700 rounded-xl text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500 text-sm transition-all';
+  'w-full px-3.5 py-2.5 bg-white/80 border border-slate-300 rounded-xl text-slate-950 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500 text-sm transition-all';
 
 const labelClass =
-  'block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5';
+  'block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5';
 
 function statusVariant(
   status: ShelterStatus,
@@ -147,8 +147,12 @@ export default function SheltersPage() {
       return;
     }
 
-    if (!isValidContact(contactInfo)) { setError('Enter a valid Indian mobile number (optionally +91) or an email address.'); return; }
+    if (!isValidContact(contactInfo)) { setError('Enter a valid international phone number starting with + or an email address.'); return; }
 
+    const listed = facilities.split(',').map(item => item.trim()).filter(Boolean);
+    if (listed.length > 20 || listed.some(item => item.length > 80)) {
+      setError('Enter up to 20 facilities, each with at most 80 characters.'); return;
+    }
     const payload = {
       name: name.trim(),
       location: {
@@ -158,10 +162,7 @@ export default function SheltersPage() {
       },
       capacity: cap,
       currentOccupancy: occ,
-      facilities: facilities
-        .split(',')
-        .map((f) => f.trim())
-        .filter(Boolean),
+      facilities: listed,
       contactInfo: normalizeContact(contactInfo),
       status,
     };
@@ -208,10 +209,10 @@ export default function SheltersPage() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
         <div className="flex items-center gap-3">
-          <Home className="text-orange-400" size={28} />
+          <Home className="text-orange-800" size={28} />
           <div>
-            <h1 className="text-2xl font-bold text-white">Shelters</h1>
-            <p className="text-slate-400 text-sm">
+            <h1 className="text-2xl font-bold text-slate-950">Shelters</h1>
+            <p className="text-slate-600 text-sm">
               {isAuthority
                 ? 'Manage emergency shelter capacity and occupancy'
                 : 'View available emergency shelters near you'}
@@ -278,7 +279,7 @@ export default function SheltersPage() {
                 </label>
                 <input
                   id="shelter-capacity"
-                  type="number"
+                  type="number" inputMode="numeric" step={1} max={1000000}
                   min={1}
                   value={capacity}
                   onChange={(e) => setCapacity(e.target.value)}
@@ -293,7 +294,7 @@ export default function SheltersPage() {
                 </label>
                 <input
                   id="shelter-occupancy"
-                  type="number"
+                  type="number" inputMode="numeric" step={1} max={1000000}
                   min={0}
                   value={occupancy}
                   onChange={(e) => setOccupancy(e.target.value)}
@@ -306,7 +307,7 @@ export default function SheltersPage() {
 
               <div className="sm:col-span-2">
                 <label htmlFor="shelter-address" className={labelClass}>
-                  Address <span className="text-slate-500 normal-case">(optional)</span>
+                  Address <span className="text-slate-600 normal-case">(optional)</span>
                 </label>
                 <input
                   id="shelter-address"
@@ -320,15 +321,15 @@ export default function SheltersPage() {
 
               <div>
                 <label htmlFor="shelter-contact" className={labelClass}>
-                  Contact mobile or email
+                  International phone or email
                 </label>
                 <input
                   id="shelter-contact"
                   minLength={3} maxLength={200}
-                  value={contactInfo}
+                  autoComplete="off" value={contactInfo}
                   onChange={(e) => setContactInfo(e.target.value)}
                   className={inputClass}
-                  placeholder="Phone or email"
+                  placeholder="+ country code and number, or email"
                   required
                 />
               </div>
@@ -349,16 +350,16 @@ export default function SheltersPage() {
                     </option>
                   ))}
                 </select>
-                <p className="text-xs text-slate-500 mt-1">Active shelters become full automatically when occupancy reaches capacity.</p>
+                <p className="text-xs text-slate-600 mt-1">Active shelters become full automatically when occupancy reaches capacity.</p>
               </div>
 
               <div className="sm:col-span-2">
                 <label htmlFor="shelter-facilities" className={labelClass}>
-                  Facilities <span className="text-slate-500 normal-case">(comma-separated)</span>
+                  Facilities <span className="text-slate-600 normal-case">(comma-separated)</span>
                 </label>
                 <input
                   id="shelter-facilities"
-                  value={facilities}
+                  maxLength={1620} value={facilities}
                   onChange={(e) => setFacilities(e.target.value)}
                   className={inputClass}
                   placeholder="Food, Medical, Bedding, Washrooms"
@@ -378,14 +379,14 @@ export default function SheltersPage() {
           {Array.from({ length: 3 }).map((_, i) => (
             <div
               key={i}
-              className="h-48 bg-slate-800 border border-slate-700 rounded-xl animate-pulse"
+              className="h-48 bg-slate-100 border border-slate-300 rounded-xl animate-pulse"
             />
           ))}
         </div>
       )}
 
       {!isLoading && !loadError && shelters.length === 0 && (
-        <Card className="text-center py-12 text-slate-400">
+        <Card className="text-center py-12 text-slate-600">
           No shelters available yet.
           {isAuthority && ' Create the first shelter to get started.'}
         </Card>
@@ -398,38 +399,38 @@ export default function SheltersPage() {
             return (
               <Card key={shelter.id} className="!p-5 flex flex-col">
                 <div className="flex items-start justify-between gap-2 mb-3">
-                  <h2 className="text-base font-semibold text-white">{shelter.name}</h2>
+                  <h2 className="text-base font-semibold text-slate-950 record-name">{shelter.name}</h2>
                   <Badge variant={statusVariant(shelter.status)}>{shelter.status}</Badge>
                 </div>
 
-                <div className="space-y-2 text-sm text-slate-400 mb-4 flex-1">
+                <div className="space-y-2 text-sm text-slate-600 mb-4 flex-1">
                   <p className="inline-flex items-start gap-1.5">
-                    <MapPin size={14} className="mt-0.5 shrink-0 text-orange-400" />
+                    <MapPin size={14} className="mt-0.5 shrink-0 text-orange-800" />
                     <span>
                       {shelter.location.address ||
                         `${shelter.location.latitude.toFixed(4)}, ${shelter.location.longitude.toFixed(4)}`}
                     </span>
                   </p>
                   <p className="inline-flex items-center gap-1.5">
-                    <Phone size={14} className="text-orange-400" />
+                    <Phone size={14} className="text-orange-800" />
                     {shelter.contactInfo}
                   </p>
                 </div>
 
                 <div className="mb-3">
-                  <div className="flex justify-between text-xs text-slate-400 mb-1.5">
+                  <div className="flex justify-between text-xs text-slate-600 mb-1.5">
                     <span>Occupancy</span>
                     <span>
                       {shelter.currentOccupancy} / {shelter.capacity} ({percent}%)
                     </span>
                   </div>
-                  <div className="h-2 rounded-full bg-slate-700 overflow-hidden">
+                  <div className="h-2 rounded-full bg-slate-200 overflow-hidden">
                     <div
                       className={`h-full rounded-full transition-all ${
                         percent >= 100
                           ? 'bg-red-500'
                           : percent >= 75
-                            ? 'bg-amber-500'
+                            ? 'bg-orange-700'
                             : 'bg-emerald-500'
                       }`}
                       style={{ width: `${percent}%` }}
@@ -442,7 +443,7 @@ export default function SheltersPage() {
                     {shelter.facilities.map((facility) => (
                       <span
                         key={facility}
-                        className="px-2 py-0.5 rounded-md bg-slate-900/80 border border-slate-700 text-[11px] text-slate-300"
+                        className="px-2 py-0.5 rounded-md bg-white/80 border border-slate-300 text-xs text-slate-700"
                       >
                         {facility}
                       </span>
@@ -451,7 +452,7 @@ export default function SheltersPage() {
                 )}
 
                 {isAuthority && (
-                  <div className="pt-3 border-t border-slate-700/60 space-y-2">
+                  <div className="pt-3 border-t border-slate-300/60 space-y-2">
                     <div className="flex gap-2">
                       <Button
                         variant="outline"

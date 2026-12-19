@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import api from "@/lib/api";
@@ -10,8 +10,8 @@ import PrivateCoordination from "./PrivateCoordination";
 const MapPicker = dynamic(() => import("@/components/map/LocationPicker"), {
   ssr: false,
 });
-const input = "w-full rounded-lg border border-slate-600 bg-slate-900 p-2";
-const button = "rounded-lg bg-orange-600 px-4 py-2 disabled:opacity-50";
+const input = "w-full rounded-lg border border-slate-400 bg-white p-2";
+const button = "rounded-lg bg-orange-700 text-white px-4 py-2 disabled:opacity-50";
 const labels: Record<string, string> = {
   REPORTED: "Reported",
   UNDER_REVIEW: "Under review",
@@ -22,6 +22,8 @@ const labels: Record<string, string> = {
 };
 const refId = (v: any) => (typeof v === "string" ? v : v?.id);
 export default function IncidentDetail() {
+  const router = useRouter();
+  const person = useSearchParams().get("person");
   const { id } = useParams<{ id: string }>(),
     { user } = useAuth(),
     manager = ["authority", "admin"].includes(user?.role || "");
@@ -31,7 +33,6 @@ export default function IncidentDetail() {
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [busy, setBusy] = useState(false),
-    [person, setPerson] = useState(""),
     [status, setStatus] = useState(""),
     [note, setNote] = useState("");
   const [form, setForm] = useState({
@@ -95,16 +96,10 @@ export default function IncidentDetail() {
       setBusy(false);
     }
   }
-  if (!incident) return <div role="status">{error || "Loading incident…"}</div>;
-  const closed =
-    ["RESOLVED", "CLOSED"].includes(incident.status) ||
-    incident.approvalStatus === "REJECTED";
-  const own = offers.find((o) => ["PENDING", "APPROVED"].includes(o.status));
-  const reporter = refId(incident.reportedBy) === user?.id;
   const contacts = [
     {
-      id: refId(incident.reportedBy),
-      name: incident.reportedBy?.name || "Reporter",
+      id: refId(incident?.reportedBy),
+      name: incident?.reportedBy?.name || "Reporter",
     },
     ...offers.map((o) => ({
       id: refId(o.userId),
@@ -114,8 +109,25 @@ export default function IncidentDetail() {
       id: refId(a.volunteerId),
       name: a.volunteerId?.name || "Historical participant",
     })),
-  ].filter((c, i, a) => a.findIndex((x) => x.id === c.id) === i);
+  ].filter((c, i, a) => c.id && a.findIndex((x) => x.id === c.id) === i);
   const selected = person || contacts[0]?.id;
+  const validContact = contacts.some((c) => c.id && c.id === selected);
+  const hasThread = !!incident && (manager ? validContact :
+    refId(incident.reportedBy) === user?.id || offers.length > 0 || legacy.length > 0);
+  useEffect(() => {
+    if (hasThread && window.location.hash === "#coordination")
+      document.getElementById("coordination")?.scrollIntoView({ block: "start" });
+  }, [hasThread, person]);
+  if (!incident) return <div role="status">{error || "Loading incident…"}</div>;
+  const closed =
+    ["RESOLVED", "CLOSED"].includes(incident.status) ||
+    incident.approvalStatus === "REJECTED";
+  const own = offers.find((o) => ["PENDING", "APPROVED"].includes(o.status));
+  const reporter = refId(incident.reportedBy) === user?.id;
+  function selectConversation(personId: string) {
+    router.replace(`/incidents/${id}?person=${encodeURIComponent(personId)}#coordination`, { scroll: false });
+    document.getElementById("coordination")?.scrollIntoView({ block: "start" });
+  }
   return (
     <div className="max-w-4xl mx-auto space-y-5">
       <Link href="/dashboard" className="underline">
@@ -123,7 +135,7 @@ export default function IncidentDetail() {
       </Link>
       <header>
         <h1 className="text-2xl font-bold">{incident.title}</h1>
-        <p className="text-slate-400">
+        <p className="text-slate-600">
           {labels[incident.status]} ·{" "}
           {incident.approvalStatus === "APPROVED"
             ? "Publicly verified"
@@ -134,12 +146,12 @@ export default function IncidentDetail() {
         </p>
       </header>
       {error && (
-        <p role="alert" className="text-red-300">
+        <p role="alert" className="text-red-700">
           {error}
         </p>
       )}
       {notice && (
-        <p role="status" className="text-emerald-300">
+        <p role="status" className="text-emerald-700">
           {notice}
         </p>
       )}
@@ -154,7 +166,7 @@ export default function IncidentDetail() {
         />
       </details>
       {manager && (
-        <section className="rounded-xl border border-slate-700 p-4 space-y-3">
+        <section className="rounded-xl border border-slate-300 p-4 space-y-3">
           <h2 className="font-semibold">Management response</h2>
           {incident.approvalStatus === "PENDING" && (
             <div className="flex gap-2">
@@ -190,7 +202,7 @@ export default function IncidentDetail() {
               </button>
             </div>
           )}
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-slate-600">
             Update the status based on the current situation. Review outstanding inventory reservations separately.
           </p>
           {incident.allowedTransitions?.length > 0 && (
@@ -257,10 +269,10 @@ export default function IncidentDetail() {
           {offers.map((o) => (
             <article
               key={o.id}
-              className="rounded-xl border border-slate-700 p-4"
+              className="rounded-xl border border-slate-300 p-4"
             >
               <p className="font-semibold">
-                {o.userId?.name || "Helper"} ·{" "}
+                <bdi className="record-name">{o.userId?.name || "Helper"}</bdi> ·{" "}
                 {closed
                   ? "Incident resolved / unavailable"
                   : ["PENDING", "APPROVED"].includes(o.status)
@@ -273,12 +285,12 @@ export default function IncidentDetail() {
                 {o.availability || "Not specified"}
               </p>
               <p>Contact: {o.phoneNumber}</p>
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-slate-600">
                 Skills: {o.skills.join(", ") || "Not specified"}
               </p>
               <button
                 className="underline"
-                onClick={() => setPerson(refId(o.userId))}
+                onClick={() => selectConversation(refId(o.userId))}
               >
                 Open private conversation
               </button>
@@ -287,11 +299,11 @@ export default function IncidentDetail() {
         </section>
       )}
       {!manager && !closed && incident.approvalStatus === "APPROVED" && (
-        <section className="rounded-xl border border-slate-700 p-4 space-y-3">
+        <section className="rounded-xl border border-slate-300 p-4 space-y-3">
           <h2 className="font-semibold">
             {own ? "Your help offer" : "Offer help"}
           </h2>
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-slate-600">
             Coordinate with management and follow official safety instructions.
           </p>
           {own ? (
@@ -348,11 +360,11 @@ export default function IncidentDetail() {
                 />
               </label>
               <label className="block">
-                Indian mobile number
+                Phone number with country code
                 <input
                   required
                   maxLength={30}
-                  type="tel"
+                  type="tel" placeholder="+44 20 7946 0958"
                   className={input}
                   value={form.phoneNumber}
                   onChange={(e) =>
@@ -365,7 +377,7 @@ export default function IncidentDetail() {
                 <input
                   maxLength={800}
                   className={input}
-                  value={form.skills}
+                  data-list="skills" value={form.skills}
                   onChange={(e) => setForm({ ...form, skills: e.target.value })}
                 />
               </label>
@@ -377,15 +389,16 @@ export default function IncidentDetail() {
         </section>
       )}
       {(manager || reporter || offers.length > 0 || legacy.length > 0) && (
-        <>
+        <div id="coordination" className="scroll-mt-20 space-y-3">
           {manager && (
             <label className="block">
               Private conversation with
               <select
                 className={input}
-                value={selected}
-                onChange={(e) => setPerson(e.target.value)}
+                value={validContact ? selected : ""}
+                onChange={(e) => selectConversation(e.target.value)}
               >
+                {!validContact && <option disabled value="">Select a participant</option>}
                 {contacts.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -394,12 +407,14 @@ export default function IncidentDetail() {
               </select>
             </label>
           )}
-          <PrivateCoordination
-            key={manager ? selected : user?.id}
+          {manager && !validContact ? (
+            <p role="status">Select an available participant to open a conversation.</p>
+          ) : <PrivateCoordination
+            key={id + ":" + (manager ? selected : user?.id)}
             incidentId={id}
             personId={manager ? selected : undefined}
-          />
-        </>
+          />}
+        </div>
       )}
       {manager && legacy.length > 0 && (
         <details>
@@ -415,7 +430,7 @@ export default function IncidentDetail() {
         <h2 className="font-semibold">Response history</h2>
         {incident.statusHistory.map((h: any, i: number) => (
           <p key={i} className="text-sm">
-            <span className="text-slate-400">
+            <span className="text-slate-600">
               {new Date(h.changedAt).toLocaleString()} ·{" "}
               {labels[h.status] || h.status}
             </span>

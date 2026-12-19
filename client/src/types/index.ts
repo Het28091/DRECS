@@ -11,11 +11,13 @@ export interface User {
 }
 
 export interface LoginCredentials {
+  otp?: string;
   email: string;
   password: string;
 }
 
 export interface RegisterData {
+  invitation?: string;
   name: string;
   email: string;
   password: string;
@@ -24,7 +26,6 @@ export interface RegisterData {
 export interface AuthResponse {
   success: boolean;
   message?: string;
-  token?: string;
   user?: User;
 }
 

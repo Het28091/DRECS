@@ -21,8 +21,8 @@ test('notification sockets require valid authentication and cannot impersonate a
   const url = `http://127.0.0.1:${(httpServer.address() as any).port}`;
   const token = generateAccessToken({ id: userId, email: 'test@example.test', role: 'admin' });
   // Deliberately stale admin claim: the server must use the database role.
-  const client = clientIO(url, { auth: { token }, transports: ['websocket'], reconnection: false, autoConnect: false });
-  const invalid = clientIO(url, { auth: { token: 'invalid' }, transports: ['websocket'], reconnection: false, autoConnect: false });
+  const client = clientIO(url, { extraHeaders: { Origin: require('../src/config/env').env.CLIENT_URL, Cookie: 'drecs_session=' + token }, transports: ['websocket'], reconnection: false, autoConnect: false });
+  const invalid = clientIO(url, { extraHeaders: { Origin: require('../src/config/env').env.CLIENT_URL, Cookie: 'drecs_session=invalid' }, transports: ['websocket'], reconnection: false, autoConnect: false });
   t.after(async () => { client.disconnect(); invalid.disconnect(); await new Promise<void>(resolve => io.close(() => resolve())); mocked.mock.restore(); });
   const connected = once(client, 'connect'); client.connect(); await connected;
   const serverSocket = io.sockets.sockets.get(client.id);

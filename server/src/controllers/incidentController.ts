@@ -1,3 +1,5 @@
+import { page } from '../utils/page';
+import { publicArea, publicTitle } from '../utils/publicIncident';
 import { VolunteerRequest } from "../models/VolunteerRequest";
 import { Resource } from "../models/Resource";
 import { Response } from "express";
@@ -62,6 +64,7 @@ export const reviewIncident = asyncHandler(
 );
 
 interface FormatOptions {
+  viewer?: string;
   /** When true, include who changed each status (authority/admin only). */
   includeInternal?: boolean;
 }
@@ -99,12 +102,15 @@ const formatIncident = (
   options: FormatOptions = {},
 ) => {
   const { includeInternal = false } = options;
+  const reporter = formatUserRef(incident.reportedBy);
+  const owner = options.viewer && options.viewer === (typeof reporter === 'string' ? reporter : reporter.id);
+  const privateView = includeInternal || owner;
 
   const statusHistory = (incident.statusHistory ?? []).map((entry) => {
     const base = {
       status: entry.status,
       changedAt: entry.changedAt,
-      note: entry.note ?? "",
+      ...(includeInternal && { note: entry.note ?? "" }),
     };
 
     if (!includeInternal) {
@@ -119,8 +125,8 @@ const formatIncident = (
 
   return {
     id: incident._id.toString(),
-    title: incident.title,
-    description: incident.description,
+    title: privateView ? incident.title : publicTitle(incident.category),
+    description: privateView ? incident.description : 'Exact details are restricted. Coordinate with management before travelling.',
     category: incident.category,
     severity: incident.severity,
     approvalStatus: incident.approvalStatus ?? "PENDING",
@@ -128,10 +134,10 @@ const formatIncident = (
       incident.approvalStatus !== "REJECTED"
         ? (INCIDENT_TRANSITIONS[incident.status] ?? [])
         : [],
-    location: incident.location,
-    images: incident.images ?? [],
+    location: privateView ? incident.location : publicArea(incident.location, incident.category),
+    images: privateView ? incident.images ?? [] : [],
     status: incident.status,
-    reportedBy: includeInternal
+    reportedBy: !privateView ? "" : includeInternal
       ? formatUserRef(incident.reportedBy)
       : (() => {
           const ref = formatUserRef(incident.reportedBy);
@@ -169,11 +175,11 @@ export const createIncident = asyncHandler(
     // Include reports made before the daily counter was introduced.
     const submittedToday = await Incident.countDocuments({
       reportedBy: req.user.id,
-      createdAt: { $gte: new Date(`${day}T00:00:00+05:30`) },
+      createdAt: { $gte: new Date(`${day}T00:00:00Z`) },
     });
     if (submittedToday >= DAILY_INCIDENT_LIMIT)
       throw createError(
-        "Daily limit reached: you may submit 5 incident reports per day. Resets at midnight India time.",
+        "Daily limit reached: you may submit 5 incident reports per day. Resets at midnight UTC.",
         429,
       );
     const reserved = await User.findOneAndUpdate(
@@ -201,7 +207,7 @@ export const createIncident = asyncHandler(
     );
     if (!reserved)
       throw createError(
-        "Daily limit reached: you may submit 5 incident reports per day. Resets at midnight India time.",
+        "Daily limit reached: you may submit 5 incident reports per day. Resets at midnight UTC.",
         429,
       );
     const now = new Date();
@@ -251,7 +257,7 @@ export const createIncident = asyncHandler(
     res.status(201).json({
       success: true,
       message: "Report submitted for authority approval",
-      incident: formatIncident(incident, { includeInternal: false }),
+      incident: formatIncident(incident, { includeInternal: false, viewer: req.user?.id }),
     });
   },
 );
@@ -267,15 +273,17 @@ export const getMyIncidents = asyncHandler(
       throw createError("Unauthorized — Authentication required", 401);
     }
 
-    const incidents = await Incident.find({ reportedBy: req.user.id })
-      .sort({ createdAt: -1 })
+    const pagination = page(req);
+    const incidents = await Incident.find({ reportedBy: req.user.id, ...pagination.filter })
+      .sort({ _id: -1 }).limit(pagination.size + 1)
       .populate("reportedBy", "name email role");
 
     res.status(200).json({
       success: true,
+      nextCursor: pagination.cursor(incidents),
       count: incidents.length,
       incidents: incidents.map((i) =>
-        formatIncident(i, { includeInternal: false }),
+        formatIncident(i, { includeInternal: false, viewer: req.user?.id }),
       ),
     });
   },
@@ -300,12 +308,14 @@ export const getAllIncidents = asyncHandler(
       filter.severity = req.query.severity;
     }
 
-    const incidents = await Incident.find(filter)
-      .sort({ createdAt: -1 })
+    const pagination = page(req);
+    const incidents = await Incident.find({ ...filter, ...pagination.filter })
+      .sort({ _id: -1 }).limit(pagination.size + 1)
       .populate("reportedBy", "name email role");
 
     res.status(200).json({
       success: true,
+      nextCursor: pagination.cursor(incidents),
       count: incidents.length,
       incidents: incidents.map((i) =>
         formatIncident(i, { includeInternal: true }),
@@ -333,15 +343,17 @@ export const getPublicIncidents = asyncHandler(
       filter.severity = req.query.severity;
     }
 
-    const incidents = await Incident.find(filter)
-      .sort({ createdAt: -1 })
+    const pagination = page(req);
+    const incidents = await Incident.find({ ...filter, ...pagination.filter })
+      .sort({ _id: -1 }).limit(pagination.size + 1)
       .populate("reportedBy", "name email role");
 
     res.status(200).json({
       success: true,
+      nextCursor: pagination.cursor(incidents),
       count: incidents.length,
       incidents: incidents.map((i) =>
-        formatIncident(i, { includeInternal: false }),
+        formatIncident(i, { includeInternal: false, viewer: req.user?.id }),
       ),
     });
   },
@@ -380,7 +392,7 @@ export const getIncidentById = asyncHandler(
 
     res.status(200).json({
       success: true,
-      incident: formatIncident(incident, { includeInternal: isAuthority }),
+      incident: formatIncident(incident, { includeInternal: isAuthority, viewer: req.user.id }),
     });
   },
 );

@@ -33,3 +33,17 @@ logs/
 
 # Isolated local verification output
 client/.next-*/
+
+# Local verification, browser captures and operator data
+coverage/
+playwright-report/
+test-results/
+*.log
+*.tmp
+*.bak
+*.swp
+Thumbs.db
+__pycache__/
+.venv/
+*.osm.pbf
+server/uploads/

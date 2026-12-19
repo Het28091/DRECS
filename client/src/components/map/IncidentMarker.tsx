@@ -47,7 +47,7 @@ export function IncidentMarker({ incident }: IncidentMarkerProps) {
           </dl>
           <Link
             href={`/incidents/${incident.id}`}
-            className="text-xs font-medium text-orange-600 hover:text-orange-700 underline underline-offset-2"
+            className="text-xs font-medium text-orange-800 hover:text-orange-700 underline underline-offset-2"
           >
             View details →
           </Link>
