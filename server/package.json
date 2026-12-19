@@ -26,7 +26,7 @@
     "mongoose": "^9.13.4",
     "morgan": "^1.10.0",
     "otpauth": "9.6.0",
-    "socket.io": "^4.7.5",
+    "socket.io": "^4.8.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
